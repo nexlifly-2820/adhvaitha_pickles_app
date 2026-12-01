@@ -38,6 +38,7 @@ import 'image_util.dart';
 import 'product_extras.dart';
 import 'shop_catalog.dart';
 import 'new_look_images.dart';
+import 'widgets/delivery_check.dart';
 
 const _red = Color(0xFF9E1424), _ink = Color(0xFF2A1A12), _muted = Color(0xFF8A7660), _bg = Color(0xFFFBF6EF);
 const _green = Color(0xFF1E7A46), _line = Color(0xFFEFE4D2), _faint = Color(0xFFA88B68);
@@ -411,6 +412,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(height: 8),
           _meta(p),
           _card(label: 'CHOOSE SIZE', trailing: _savingText(), child: _sizes()),
+          _card(label: 'CHECK DELIVERY', child: const DeliveryCheck()),
           _card(label: 'ABOUT THIS PICKLE', child: _about(p)),
           if ((p['ingredients'] as List? ?? []).isNotEmpty)
             _card(label: 'INGREDIENTS', trailing: Text('${(p['ingredients'] as List).length} natural', style: _lblStyle), accent: const Color(0xFF3FA34D), child: _ingredients(p)),

@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'user_manager.dart';
+import 'support_info.dart';
 
 class ContactUsPage extends StatefulWidget {
   const ContactUsPage({super.key});
@@ -24,6 +25,7 @@ class _ContactUsPageState extends State<ContactUsPage> {
   @override
   void initState() {
     super.initState();
+    SupportInfo().ensureLoaded().then((_) { if (mounted) setState(() {}); });
     final UserManager u = UserManager();
     if (u.isLoggedIn) {
       _nameController.text = u.userName;
@@ -121,8 +123,16 @@ class _ContactUsPageState extends State<ContactUsPage> {
             const SizedBox(height: 40),
             
             // QUICK CONTACT TILES
-            _ContactTile(icon: Icons.chat_bubble_rounded, title: 'Chat on WhatsApp', sub: '+91 98765 43210', color: const Color(0xFF25D366), onTap: () {
+            _ContactTile(icon: Icons.chat_bubble_rounded, title: 'Chat on WhatsApp', sub: SupportInfo().phone, color: const Color(0xFF25D366), onTap: () async {
               HapticFeedback.mediumImpact();
+              final bool ok = await SupportInfo().openWhatsApp('Hi AmbhuJakshi, I need help');
+              if (!ok && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('WhatsApp is not installed. Try calling us instead')));
+              }
+            }),
+            _ContactTile(icon: Icons.call_rounded, title: 'Call us', sub: SupportInfo().phone, color: const Color(0xFF18453B), onTap: () {
+              HapticFeedback.mediumImpact();
+              SupportInfo().call();
             }),
             
             const SizedBox(height: 30),

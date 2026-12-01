@@ -193,8 +193,71 @@ class OrderManager extends ChangeNotifier {
   final Map<String, Map<String, dynamic>> _live = <String, Map<String, dynamic>>{};
   Map<String, dynamic> liveInfo(String id) => _live[id] ?? const <String, dynamic>{};
 
+  /// Adds the logged-in customer's orders saved on the server (another phone, a reinstall,
+  /// the website) that this phone doesn't have yet. Orders already here are left as they are.
+  Future<void> mergeServerOrders() async {
+    final UserManager um = UserManager();
+    if (!um.isLoggedIn) return;
+    try {
+      final http.Response r = await http
+          .get(Uri.parse('https://admin.adhvaithafoods.in/api/me/orders'), headers: um.authHeaders)
+          .timeout(const Duration(seconds: 10));
+      if (r.statusCode != 200) return;
+      final List<dynamic> list = ((jsonDecode(r.body) as Map)['orders'] as List?) ?? const <dynamic>[];
+      bool changed = false;
+      for (final dynamic j in list) {
+        if (j is! Map) continue;
+        final String id = '${j['id'] ?? ''}'.trim();
+        if (id.isEmpty) continue;
+        _live[id] = Map<String, dynamic>.from(j);
+        if (_orders.any((Order o) => o.id == id)) continue;
+        final List<CartItem> items = <CartItem>[
+          for (final dynamic it in (j['items'] as List?) ?? const <dynamic>[])
+            if (it is Map)
+              CartItem(
+                product: productFor('${it['name'] ?? 'Item'}',
+                    image: '${it['image'] ?? ''}',
+                    weights: <String, double>{('${it['weight'] ?? ''}'.isEmpty ? '250g' : '${it['weight']}'): _dd(it['price'])},
+                    price: _dd(it['price'])),
+                quantity: _dd(it['qty']).round().clamp(1, 99),
+                weight: '${it['weight'] ?? ''}'.isEmpty ? '250g' : '${it['weight']}',
+              ),
+        ];
+        final DateTime date = DateTime.tryParse('${j['createdAt'] ?? ''}')?.toLocal() ?? DateTime.now();
+        final String awb = '${j['trackingId'] ?? ''}'.trim();
+        final String courier = '${j['courierName'] ?? ''}'.trim();
+        _orders.add(Order(
+          id: id,
+          items: items,
+          subtotal: _dd(j['subtotal']),
+          deliveryFee: _dd(j['delivery']),
+          discountAmount: _dd(j['discount']),
+          total: _dd(j['total']),
+          date: date,
+          status: _appStatus('${j['status'] ?? ''}'),
+          estimatedDelivery: date.add(const Duration(days: 4)),
+          shippingAddress: '${j['address'] ?? ''}',
+          paymentMethod: '${j['paymentMethod'] ?? ''}',
+          batchId: '',
+          spiceOrigin: 'Guntur',
+          trackingId: awb.isEmpty ? null : awb,
+          courierName: courier.isEmpty ? null : courier,
+        ));
+        changed = true;
+      }
+      if (changed) {
+        _orders.sort((Order a, Order b) => b.date.compareTo(a.date));
+        notifyListeners();
+        _saveLocal();
+      }
+    } catch (e) {
+      debugPrint('Server orders load failed: $e');
+    }
+  }
+
   Future<void> syncStatuses() async {
     await ensureLoaded();
+    await mergeServerOrders();
     if (_orders.isEmpty) return;
     try {
       final String ids = _orders.take(50).map((Order o) => Uri.encodeComponent(o.id)).join(',');

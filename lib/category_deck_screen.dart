@@ -21,13 +21,11 @@
 //   )));
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
 import 'shop_catalog.dart';
 import 'cart_manager.dart';
 import 'models.dart';
@@ -242,17 +240,8 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
         return;
       }
     } catch (_) {}
-    try {
-      final r = await http.get(Uri.parse('${widget.apiBase}/category/${widget.slug}/products'), headers: widget.headers);
-      if (r.statusCode == 200) {
-        final j = jsonDecode(r.body) as Map<String, dynamic>;
-        if ((j['products'] as List? ?? []).isNotEmpty) {
-          _applyDeck(j);
-        }
-      }
-    } catch (e) {
-      debugPrint('Category deck network fetch failed, using fallback: $e');
-    }
+    // nothing in this category right now → show the empty message (never spin forever)
+    if (mounted) setState(() => _loading = false);
   }
 
   void _applyDeck(Map<String, dynamic> j) {
@@ -366,7 +355,24 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
                   _segment(),
                   const SizedBox(height: 14),
                   Expanded(child: _items.isEmpty
-                      ? Center(child: Text('Coming soon', style: GoogleFonts.poppins(color: Colors.white70)))
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 32),
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              const Text('🫙', style: TextStyle(fontSize: 44)),
+                              const SizedBox(height: 10),
+                              Text('Amma is preparing new flavours here', textAlign: TextAlign.center, style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 6),
+                              Text('Check back soon, or explore our other favourites.', textAlign: TextAlign.center, style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12.5)),
+                              const SizedBox(height: 16),
+                              OutlinedButton(
+                                onPressed: () => Navigator.of(context).maybePop(),
+                                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), shape: const StadiumBorder()),
+                                child: const Text('Explore other categories'),
+                              ),
+                            ]),
+                          ),
+                        )
                       : AnimatedSwitcher(duration: const Duration(milliseconds: 350), child: _list ? _listView() : _deckView())),
                 ]),
               ),

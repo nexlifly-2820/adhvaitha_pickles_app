@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'contact_us_page.dart';
+import 'navigation_util.dart';
 
 class FaqPage extends StatelessWidget {
   const FaqPage({super.key});
@@ -24,7 +26,7 @@ class FaqPage extends StatelessWidget {
             _buildFaqItem('Are there any artificial colors?', 'Absolutely not. We use only natural ingredients like Guntur chillies for color and cold-pressed oils for preservation.'),
             _buildFaqItem('What is a Batch Genealogy?', 'It is a transparency document that tells you exactly when your jar was prepared, who the chef was, and where the spices were sourced from.'),
             const SizedBox(height: 40),
-            _buildContactCard(),
+            _buildContactCard(context),
             const SizedBox(height: 60),
           ],
         ),
@@ -52,7 +54,7 @@ class FaqPage extends StatelessWidget {
     );
   }
 
-  Widget _buildContactCard() {
+  Widget _buildContactCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(30),
       decoration: BoxDecoration(
@@ -66,20 +68,20 @@ class FaqPage extends StatelessWidget {
           const Text('Still need help?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
           const SizedBox(height: 10),
           Text(
-            'Our royal support team is available 24/7 for your assistance.',
+            'Write to us or call — we usually reply within a few hours.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
           ),
           const SizedBox(height: 30),
           ElevatedButton(
-            onPressed: () {},
+            onPressed: () => AppNavigator.push(context, const ContactUsPage()),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFD4AF37),
               foregroundColor: const Color(0xFF18453B),
               minimumSize: const Size(double.infinity, 54),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
             ),
-            child: const Text('CHAT WITH US', style: TextStyle(fontWeight: FontWeight.w900)),
+            child: const Text('CONTACT US', style: TextStyle(fontWeight: FontWeight.w900)),
           ),
         ],
       ),

@@ -6,6 +6,9 @@ import 'product_repository.dart';
 import 'navigation_util.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:math' as math;
+import 'shop_settings.dart';
 
 class SearchPage extends StatefulWidget {
   final bool autoListen;
@@ -18,8 +21,9 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   final TextEditingController _searchController = TextEditingController();
-  List<String> recentSearches = ['Mango Pickle', 'Chakinalu', 'Ladoo'];
-  List<String> trendingSearches = ['Chicken Pickle', 'Garam Masala', 'Amla Pickle'];
+  static const String _recentKey = 'aj_recent_searches';
+  List<String> recentSearches = <String>[];
+  List<String> trendingSearches = ShopSettings().popularSearches; // Admin → Shop Settings → Popular searches
   List<Product> searchResults = [];
   bool isSearching = false;
 
@@ -30,6 +34,13 @@ class _SearchPageState extends State<SearchPage> {
   void initState() {
     super.initState();
     _speech = stt.SpeechToText();
+    SharedPreferences.getInstance().then((SharedPreferences p) {
+      final List<String> saved = p.getStringList(_recentKey) ?? const <String>[];
+      if (mounted && saved.isNotEmpty) setState(() => recentSearches = saved);
+    }).catchError((_) {});
+    ShopSettings().ensureLoaded().then((_) {
+      if (mounted) setState(() => trendingSearches = ShopSettings().popularSearches);
+    });
     if (widget.initialQuery != null) {
       _searchController.text = widget.initialQuery!;
       _performSearch(widget.initialQuery!);
@@ -61,6 +72,66 @@ class _SearchPageState extends State<SearchPage> {
       setState(() => _isListening = false);
       _speech.stop();
     }
+  }
+
+  void _remember(String q) {
+    final String v = q.trim();
+    if (v.length < 2) return;
+    setState(() {
+      recentSearches.removeWhere((String e) => e.toLowerCase() == v.toLowerCase());
+      recentSearches.insert(0, v);
+      if (recentSearches.length > 8) recentSearches = recentSearches.sublist(0, 8);
+    });
+    SharedPreferences.getInstance().then((SharedPreferences p) => p.setStringList(_recentKey, recentSearches)).catchError((_) => false);
+  }
+
+  void _clearRecent() {
+    setState(() => recentSearches = <String>[]);
+    SharedPreferences.getInstance().then((SharedPreferences p) => p.remove(_recentKey)).catchError((_) => false);
+  }
+
+  void _searchFor(String q) {
+    _searchController.text = q;
+    _searchController.selection = TextSelection.collapsed(offset: q.length);
+    _performSearch(q);
+    _remember(q);
+  }
+
+  // edit distance, for "did you mean" when nothing matches (gongora → Gongura)
+  static int _dist(String a, String b) {
+    if (a == b) return 0;
+    if (a.isEmpty) return b.length;
+    if (b.isEmpty) return a.length;
+    List<int> prev = List<int>.generate(b.length + 1, (int i) => i);
+    for (int i = 1; i <= a.length; i++) {
+      final List<int> cur = List<int>.filled(b.length + 1, 0);
+      cur[0] = i;
+      for (int j = 1; j <= b.length; j++) {
+        cur[j] = math.min(math.min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  /// closest product names to what was typed (best first)
+  List<Product> _suggestions(String query) {
+    final String q = query.toLowerCase().replaceAll(RegExp(r'[^a-z ]'), '').trim();
+    if (q.length < 3) return <Product>[];
+    final List<MapEntry<Product, int>> scored = <MapEntry<Product, int>>[];
+    for (final Product p in ProductManager().products) {
+      final List<String> words = p.name.toLowerCase().replaceAll(RegExp(r'[^a-z ]'), ' ').split(' ').where((String w) => w.length > 2).toList();
+      int best = 99;
+      for (final String qw in q.split(' ').where((String w) => w.length > 2)) {
+        for (final String w in words) {
+          final String cut = w.length > qw.length + 2 ? w.substring(0, qw.length) : w;
+          best = math.min(best, _dist(qw, cut));
+        }
+      }
+      if (best <= 2) scored.add(MapEntry<Product, int>(p, best));
+    }
+    scored.sort((MapEntry<Product, int> a, MapEntry<Product, int> b) => a.value.compareTo(b.value));
+    return scored.take(5).map((MapEntry<Product, int> e) => e.key).toList();
   }
 
   void _performSearch(String query) {
@@ -123,11 +194,7 @@ class _SearchPageState extends State<SearchPage> {
             hintText: 'Search flavors of tradition...',
             border: InputBorder.none,
           ),
-          onSubmitted: (val) {
-            if (val.isNotEmpty && !recentSearches.contains(val)) {
-              setState(() => recentSearches.insert(0, val));
-            }
-          },
+          onSubmitted: (val) => _remember(val),
         ),
         actions: [
           IconButton(
@@ -159,7 +226,10 @@ class _SearchPageState extends State<SearchPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (recentSearches.isNotEmpty) ...[
-            const Text('RECENT SEARCHES', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, fontSize: 11, color: Colors.grey)),
+            Row(children: [
+              const Expanded(child: Text('RECENT SEARCHES', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, fontSize: 11, color: Colors.grey))),
+              GestureDetector(onTap: _clearRecent, child: const Text('Clear', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF18453B)))),
+            ]),
             const SizedBox(height: 15),
             Wrap(
               spacing: 10,
@@ -167,15 +237,13 @@ class _SearchPageState extends State<SearchPage> {
                 label: Text(s, style: const TextStyle(fontSize: 12)),
                 backgroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                onPressed: () {
-                  _searchController.text = s;
-                  _performSearch(s);
-                },
+                onPressed: () => _searchFor(s),
               )).toList(),
             ),
             const SizedBox(height: 40),
           ],
-          const Text('TRENDING NOW', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, fontSize: 11, color: Colors.grey)),
+          if (trendingSearches.isNotEmpty) ...[
+          const Text('POPULAR SEARCHES', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, fontSize: 11, color: Colors.grey)),
           const SizedBox(height: 15),
           ListView.separated(
             shrinkWrap: true,
@@ -186,13 +254,11 @@ class _SearchPageState extends State<SearchPage> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.trending_up_rounded, color: Color(0xFFD4AF37), size: 20),
               title: Text(trendingSearches[index], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              onTap: () {
-                _searchController.text = trendingSearches[index];
-                _performSearch(trendingSearches[index]);
-              },
+              onTap: () => _searchFor(trendingSearches[index]),
             ),
           ),
           const SizedBox(height: 40),
+          ],
           const Text('DISCOVER BY MOOD', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, fontSize: 11, color: Colors.grey)),
           const SizedBox(height: 15),
           Row(
@@ -256,15 +322,48 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildResultsView() {
     if (searchResults.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.search_off_rounded, size: 80, color: const Color(0xFF18453B).withOpacity(0.1)),
-            const SizedBox(height: 20),
-            const Text('No flavors matched your search.', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+      final List<Product> close = _suggestions(_searchController.text);
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
+        children: [
+          Icon(Icons.search_off_rounded, size: 70, color: const Color(0xFF18453B).withOpacity(0.15)),
+          const SizedBox(height: 14),
+          Text('No flavors matched "${_searchController.text.trim()}"', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+          const SizedBox(height: 4),
+          const Text('Check the spelling or try one of these', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.grey)),
+          if (close.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            const Text('DID YOU MEAN', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, fontSize: 11, color: Colors.grey)),
+            const SizedBox(height: 8),
+            for (final Product p in close)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: ClipRRect(borderRadius: BorderRadius.circular(10), child: SizedBox(width: 44, height: 44, child: _buildImage(p.image))),
+                title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                subtitle: Text(p.category, style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 11, fontWeight: FontWeight.bold)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  _remember(p.name);
+                  AppNavigator.push(context, ProductDetailPage(product: p));
+                },
+              ),
           ],
-        ),
+          if (trendingSearches.isNotEmpty) ...[
+            const SizedBox(height: 22),
+            const Text('POPULAR SEARCHES', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5, fontSize: 11, color: Colors.grey)),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: trendingSearches.map((s) => ActionChip(
+                label: Text(s, style: const TextStyle(fontSize: 12)),
+                backgroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                onPressed: () => _searchFor(s),
+              )).toList(),
+            ),
+          ],
+        ],
       );
     }
 
@@ -291,7 +390,10 @@ class _SearchPageState extends State<SearchPage> {
               title: Text(product.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
               subtitle: Text(product.category, style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 11, fontWeight: FontWeight.bold)),
               trailing: Text(product.defaultPrice, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF18453B))),
-              onTap: () => AppNavigator.push(context, ProductDetailPage(product: product)),
+              onTap: () {
+                _remember(_searchController.text);
+                AppNavigator.push(context, ProductDetailPage(product: product));
+              },
             ),
           ),
         ).animate().fadeIn(delay: (index * 50).ms).slideX(begin: 0.1, end: 0);

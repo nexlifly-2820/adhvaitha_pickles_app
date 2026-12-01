@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'product_detail_screen.dart';
 import 'models.dart';
-import 'cart_manager.dart';
 import 'navigation_util.dart';
 import 'cart_page.dart';
 
@@ -17,10 +16,7 @@ class ProductDetailPage extends StatelessWidget {
       apiBase: 'https://admin.adhvaithafoods.in/api',
       productId: product.name.toLowerCase().replaceAll(' ', '-'),
       product: product,
-      onAddToCart: (pid, vid, qty) async {
-        CartManager().addToCart(product, quantity: qty);
-        return true;
-      },
+      // no onAddToCart: the screen adds exactly the size the customer picked
       onCart: () => AppNavigator.push(context, const CartPage()),
     );
   }

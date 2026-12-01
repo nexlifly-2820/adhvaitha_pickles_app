@@ -94,7 +94,7 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
   List<ReviewLetter> _items = [];
   double _avg = 0;
   int _count = 0;
-  bool _hidden = false;
+  bool _hidden = true; // shown only when real letters come from the admin
 
   // physics
   late final Ticker _ticker;
@@ -172,8 +172,7 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
   void initState() {
     super.initState();
     _ticker = createTicker(_tick)..start();
-    _applyData(_defaultReviewsData);
-    _load();
+    _load(); // no built-in sample letters: real (admin / approved) letters only
   }
 
   @override
@@ -221,7 +220,14 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
       final Map<String, dynamic> base = _defaultReviewsData;
       _applyData(<String, dynamic>{
         'settings': <String, dynamic>{...(base['settings'] as Map<String, dynamic>), ...Map<String, dynamic>.from(settings)},
-        'summary': (j['summary'] is Map) ? j['summary'] : base['summary'],
+        'summary': (j['summary'] is Map && (j['summary'] as Map)['count'] != null)
+            ? j['summary']
+            : <String, dynamic>{
+                'count': letters.length,
+                'average': letters.isEmpty
+                    ? 5
+                    : double.parse((letters.map((Map<String, dynamic> e) => (e['stars'] is num) ? (e['stars'] as num).toDouble() : 5.0).reduce((double a, double b) => a + b) / letters.length).toStringAsFixed(1)),
+              },
         'reviews': letters,
       });
     } catch (e) {

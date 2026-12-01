@@ -11,6 +11,11 @@ import 'user_manager.dart';
 import 'dart:convert';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'smart_notifications.dart';
+import 'main.dart' show MainScreen;
+import 'models.dart' show Product;
+import 'product_lookup.dart' show findCatalogProduct;
+import 'product_detail_page.dart';
+import 'navigation_util.dart';
 
 class NotificationManager {
   static final NotificationManager _instance = NotificationManager._internal();
@@ -39,7 +44,10 @@ class NotificationManager {
     // 1. receiving pushes comes first and must never depend on anything else
     try {
       FirebaseMessaging.onMessage.listen((RemoteMessage m) => _showLocalNotification(m));
-      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage m) => debugPrint('Opened from notification: ${m.data}'));
+      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage m) => openFrom(_pushTarget(m)));
+      FirebaseMessaging.instance.getInitialMessage().then((RemoteMessage? m) {
+        if (m != null) openFrom(_pushTarget(m), wait: const Duration(seconds: 4));
+      }).catchError((_) {});
       await _fcm.requestPermission(alert: true, badge: true, sound: true);
       await _fcm.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
       await _fcm.subscribeToTopic('marketing');
@@ -55,7 +63,7 @@ class NotificationManager {
       try {
         await _localNotifications.initialize(
           const InitializationSettings(android: AndroidInitializationSettings('ic_stat_ambhujakshi'), iOS: DarwinInitializationSettings()),
-          onDidReceiveNotificationResponse: (NotificationResponse d) => debugPrint('Notification tapped: ${d.payload}'),
+          onDidReceiveNotificationResponse: (NotificationResponse d) => openFrom(d.payload ?? ''),
         );
       } catch (e) {
         debugPrint('Brand notification icon not in this build yet ($e) — using the app icon');
@@ -63,10 +71,15 @@ class NotificationManager {
         _logoOk = false;
         await _localNotifications.initialize(
           const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher'), iOS: DarwinInitializationSettings()),
-          onDidReceiveNotificationResponse: (NotificationResponse d) => debugPrint('Notification tapped: ${d.payload}'),
+          onDidReceiveNotificationResponse: (NotificationResponse d) => openFrom(d.payload ?? ''),
         );
       }
       await android?.requestNotificationsPermission();
+      // app was opened by tapping one of our reminders
+      final NotificationAppLaunchDetails? launch = await _localNotifications.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp == true) {
+        openFrom(launch?.notificationResponse?.payload ?? '', wait: const Duration(seconds: 4));
+      }
     } catch (e) {
       debugPrint('Local notification setup failed: $e');
     }
@@ -87,6 +100,38 @@ class NotificationManager {
     } catch (e) {
       debugPrint('Smart reminders not started: $e');
     }
+  }
+
+  static String _pushTarget(RemoteMessage m) {
+    final String type = '${m.data['type'] ?? ''}';
+    final String id = '${m.data['orderId'] ?? ''}';
+    if (type.startsWith('order') || id.isNotEmpty) return 'order:$id';
+    return '${m.data['open'] ?? ''}';
+  }
+
+  /// Tapping a notification opens the right place: cart reminders → Cart, order updates → Orders,
+  /// wishlist → Wishlist, "you viewed …" → that product.
+  static void openFrom(String payload, {Duration wait = const Duration(milliseconds: 400)}) {
+    final String p = payload.trim();
+    if (p.isEmpty) return;
+    Future<void>.delayed(wait, () {
+      final dynamic main = MainScreen.instance;
+      if (main == null || main.mounted != true) return;
+      try {
+        if (p.startsWith('cart')) {
+          main.selectTab('cart');
+        } else if (p.startsWith('wishlist')) {
+          main.selectTab('wishlist');
+        } else if (p.startsWith('order') || p.startsWith('review') || p.startsWith('reorder')) {
+          main.selectTab('orders');
+        } else if (p.startsWith('product:')) {
+          final Product? prod = findCatalogProduct(p.substring(8));
+          if (prod != null) AppNavigator.push(main.context as BuildContext, ProductDetailPage(product: prod));
+        }
+      } catch (e) {
+        debugPrint('Could not open notification target: $e');
+      }
+    });
   }
 
   Future<void> updateToken() async {

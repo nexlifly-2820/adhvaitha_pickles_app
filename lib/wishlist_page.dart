@@ -32,6 +32,9 @@ import 'wishlist_manager.dart';
 import 'image_util.dart';
 import 'product_lookup.dart';
 import 'models.dart';
+import 'cart_manager.dart';
+import 'navigation_util.dart';
+import 'product_detail_page.dart';
 
 class WishItem {
   final String productId, variantId, name, image, note; // note: "₹40 OFF" / "BACK!" / ""
@@ -57,7 +60,7 @@ class WishItem {
       image: bestImageFor(p.name, p.image),
       note: p.isBestSeller ? '👑 BESTSELLER' : '',
       price: price,
-      mrp: price * 1.2,
+      mrp: price,
       addedPrice: price,
       inStock: !p.isOutOfStock,
     );
@@ -143,24 +146,35 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
 
   Map<String, String> get _jsonHeaders => {'Content-Type': 'application/json', ...?widget.headers};
 
+  // the wishlist itself is kept by WishlistManager (phone + your account, same as the website)
   Future<void> _load() async {
-    try {
-      final r = await http.get(Uri.parse('${widget.apiBase}/wishlist'), headers: widget.headers);
-      if (r.statusCode == 200) {
-        final j = jsonDecode(r.body) as Map<String, dynamic>;
-        if (!mounted) return;
-        final netItems = ((j['items'] as List?) ?? []).map((e) => WishItem.fromJson(e)).toList();
-        setState(() {
-          _s = Map<String, dynamic>.from(j['settings'] ?? {});
-          if (netItems.isNotEmpty && _items.isEmpty) {
-            _items = netItems;
-          }
-          _loading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+    await WishlistManager().syncFromServer();
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Product? _productOf(WishItem it) {
+    for (final Product p in WishlistManager().items) {
+      if (p.name == it.name) return p;
     }
+    return findCatalogProduct(it.name);
+  }
+
+  // used when the page is opened without its own cart handlers (the Wishlist tab)
+  Future<bool> _addOne(WishItem it) async {
+    final Product? p = _productOf(it);
+    if (p == null) return false;
+    final String w = p.weightPriceMap.isNotEmpty ? p.weightPriceMap.keys.first : '250g';
+    CartManager().addToCart(p, quantity: 1, weight: w);
+    return true;
+  }
+
+  void _open(WishItem it) {
+    if (widget.onOpen != null) {
+      widget.onOpen!(it.productId);
+      return;
+    }
+    final Product? p = _productOf(it);
+    if (p != null) AppNavigator.push(context, ProductDetailPage(product: p));
   }
 
   double get _total => _items.where((i) => i.inStock).fold(0, (a, i) => a + i.price);
@@ -186,7 +200,7 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
     if (_added.contains(it.productId) || !it.inStock) return;
     HapticFeedback.lightImpact();
     setState(() => _lifted = it.productId);
-    final ok = await (widget.onAddToCart?.call(it.productId, it.variantId) ?? Future.value(false));
+    final ok = widget.onAddToCart != null ? await widget.onAddToCart!(it.productId, it.variantId) : await _addOne(it);
     if (!ok || !mounted) { setState(() => _lifted = null); return; }
     setState(() => _added.add(it.productId));
     _toast('🧺 ${it.name} in your basket');
@@ -198,7 +212,15 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
     final todo = _items.where((i) => i.inStock && !_added.contains(i.productId)).toList();
     if (todo.isEmpty) return;
     HapticFeedback.mediumImpact();
-    final ok = await (widget.onAddAll?.call(todo) ?? Future.value(false));
+    bool ok;
+    if (widget.onAddAll != null) {
+      ok = await widget.onAddAll!(todo);
+    } else {
+      ok = false;
+      for (final WishItem it in todo) {
+        if (await _addOne(it)) ok = true;
+      }
+    }
     if (!ok || !mounted) return;
     for (final it in todo) {
       setState(() => _added.add(it.productId));
@@ -217,9 +239,7 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
       final p = WishlistManager().items.firstWhere((x) => x.name == it.name);
       WishlistManager().toggleFavorite(p);
     } catch (_) {}
-    final index = _items.indexOf(it);
     setState(() { _items.remove(it); _removing.remove(it.productId); });
-    http.delete(Uri.parse('${widget.apiBase}/wishlist/${it.productId}'), headers: widget.headers);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -228,9 +248,9 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Text('💔 ${it.name} removed', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
         action: SnackBarAction(label: 'UNDO', textColor: const Color(0xFFFFD27A), onPressed: () {
-          setState(() => _items.insert(index.clamp(0, _items.length), it));
-          http.post(Uri.parse('${widget.apiBase}/wishlist'), headers: _jsonHeaders,
-              body: jsonEncode({'productId': it.productId, 'variantId': it.variantId, 'addedPrice': it.addedPrice}));
+          if (!WishlistManager().isFavoriteName(it.name)) {
+            WishlistManager().toggleByName(it.name, image: it.image, price: it.price);
+          }
         }),
       ));
   }
@@ -382,7 +402,7 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
             // product on the shelf
             Positioned(bottom: 106, left: 0, right: 0, child: GestureDetector(
-              onTap: () => widget.onOpen?.call(it.productId),
+              onTap: () => _open(it),
               child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
                 Positioned(bottom: -2, child: Container(width: width * .6, height: 12,
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(50), boxShadow: [BoxShadow(color: const Color(0xFF3C1400).withOpacity(.5), blurRadius: 10)]))),

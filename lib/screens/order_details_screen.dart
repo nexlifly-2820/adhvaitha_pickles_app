@@ -24,6 +24,7 @@ import 'order_placed_screen.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../user_manager.dart';
+import '../support_info.dart';
 
 double _n(dynamic v) => (v as num?)?.toDouble() ?? 0;
 String _rs(double v) => '₹${v.toStringAsFixed(v % 1 == 0 ? 0 : 2)}';
@@ -152,23 +153,13 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   /// login token is always sent (cancel / report need it)
   Map<String, String> get _h => <String, String>{...UserManager().authHeaders, ...?widget.headers};
 
+  // Shows the saved order at once, then refreshes it with the latest status from the admin.
   Future<void> _load({bool silent = false}) async {
-    try {
-      final r = await http.get(
-        Uri.parse('${widget.apiBase}/orders/${widget.orderId}/details'),
-        headers: _h,
-      ).timeout(const Duration(seconds: 5));
-
-      if (r.statusCode == 200) {
-        if (!mounted) return;
-        setState(() {
-          _d = OrderDetails(jsonDecode(r.body));
-          _error = null;
-        });
-        return;
-      }
-    } catch (_) {}
-
+    await OrderManager().ensureLoaded();
+    if (!mounted) return;
+    _loadFromLocalOrderManager();
+    await OrderManager().syncStatuses();
+    if (!mounted) return;
     _loadFromLocalOrderManager();
   }
 
@@ -279,9 +270,9 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             ? 'Delivered on ${_dayMonth(match.estimatedDelivery ?? match.date)}'
             : 'Estimated delivery by ${_dayMonth(match.estimatedDelivery ?? match.date.add(const Duration(days: 4)))}',
         "placedAtText": '${_dayMonth(match.date)}, ${match.date.year}',
-        "otp": "4829",
-        "batch": "20261",
-        "supportPhone": "+91 9876543210",
+        "otp": "",
+        "batch": "",
+        "supportPhone": SupportInfo().phone,
         "shareText": "My AmbhuJakshi order ${match.id}",
         "items": match.items.isNotEmpty
             ? match.items
@@ -294,7 +285,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                       "category": i.product.category,
                       "qty": i.quantity,
                       "price": i.product.getRawPriceForWeight(i.weight),
-                      "mrp": i.product.getRawPriceForWeight(i.weight) * 1.15,
+                      "mrp": i.product.getRawPriceForWeight(i.weight),
                       "tagColor": "#C2273A"
                     })
                 .toList()
@@ -324,6 +315,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
           "txn": match.id
         }
       },
+      if (isDelivered)
+        "rating": {
+          "title": "How was everything?",
+          "subtitle": "Rate each jar — it helps Amma cook better",
+          "given": (live['itemRatings'] is Map) ? Map<String, dynamic>.from(live['itemRatings'] as Map) : <String, dynamic>{},
+        },
       "diary": isCancelled
           ? [
               {
@@ -587,14 +584,26 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     }
   }
 
+  bool _rateThanked = false;
   Future<void> _rateItems(Map<String, int> ratings) async {
     try {
-      await http.post(
-        Uri.parse('${widget.apiBase}/orders/${widget.orderId}/rate-items'),
-        headers: {'Content-Type': 'application/json', ...?widget.headers},
+      final r = await http.post(
+        Uri.parse('https://admin.adhvaithafoods.in/api/orders/${Uri.encodeComponent(widget.orderId)}/rate-items'),
+        headers: _h,
         body: jsonEncode({'ratings': ratings}),
-      );
-    } catch (_) {}
+      ).timeout(const Duration(seconds: 12));
+      if (!mounted) return;
+      if (r.statusCode == 200) {
+        if (!_rateThanked) _toast('Thank you! Amma got your rating 💛');
+        _rateThanked = true;
+      } else if (r.statusCode == 401) {
+        _toast('Please log in again to save your rating');
+      } else {
+        _toast('Could not save your rating. Please try again');
+      }
+    } catch (_) {
+      if (mounted) _toast('No internet. Rating not saved');
+    }
   }
 
   Future<void> _reorder() async {
@@ -1192,7 +1201,12 @@ class _StatusCardState extends State<_StatusCard>
                         _box('Batch', '#${o['batch']}', spacing: 1),
                       const Spacer(),
                       if ((o['supportPhone'] ?? '').toString().isNotEmpty)
-                        AnimatedBuilder(
+                        GestureDetector(
+                          onTap: () {
+                            HapticFeedback.mediumImpact();
+                            SupportInfo().call();
+                          },
+                          child: AnimatedBuilder(
                           animation: _p,
                           builder: (_, __) => Container(
                             width: 44,
@@ -1211,6 +1225,7 @@ class _StatusCardState extends State<_StatusCard>
                             child: const Icon(Icons.call_rounded,
                                 color: _green, size: 20),
                           ),
+                        ),
                         ),
                     ],
                   ),

@@ -272,11 +272,21 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
 
   Future<void> _lookupPin(String p) async {
     try {
-      final http.Response r = await http.get(Uri.parse('${widget.apiBase}/pincode/$p'), headers: widget.headers);
-      if (r.statusCode != 200 || !mounted) return;
-      final Map<String, dynamic> j = jsonDecode(r.body) as Map<String, dynamic>;
-      if (j['city'] != null && _city.text.trim().isEmpty) _city.text = '${j['city']}';
-      if (j['state'] != null && _state.text.trim().isEmpty) _state.text = '${j['state']}';
+      // India Post pincode lookup → city (district) + state, same as the "Add address" sheet
+      final http.Response r = await http.get(Uri.parse('https://api.postalpincode.in/pincode/$p')).timeout(const Duration(seconds: 8));
+      if (r.statusCode != 200 || !mounted || _pin.text.trim() != p) return;
+      final dynamic j0 = jsonDecode(r.body);
+      final Map<String, dynamic>? po = (j0 is List && j0.isNotEmpty && j0.first is Map) ? Map<String, dynamic>.from(j0.first as Map) : null;
+      final List<dynamic> offices = (po?['PostOffice'] as List?) ?? const <dynamic>[];
+      if (po?['Status'] == 'Error' || offices.isEmpty) {
+        _snack('Please check the pincode — we couldn\'t find $p');
+        return;
+      }
+      final Map<String, dynamic> first = Map<String, dynamic>.from(offices.first as Map);
+      final String city = '${first['District'] ?? first['Block'] ?? ''}'.trim();
+      final String state = '${first['State'] ?? ''}'.trim();
+      if (city.isNotEmpty) _city.text = city;
+      if (state.isNotEmpty) _state.text = state;
       setState(() => _bump++);
     } catch (_) {}
   }

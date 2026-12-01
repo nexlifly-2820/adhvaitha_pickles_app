@@ -16,6 +16,7 @@ import '../image_util.dart';
 import 'order_placed_screen.dart';
 import 'order_details_screen.dart';
 import '../navigation_util.dart';
+import '../user_manager.dart';
 
 Color _hex(String? s, [Color fb = const Color(0xFFE85A4F)]) {
   if (s == null || s.isEmpty) return fb;
@@ -108,6 +109,7 @@ class OrdersSettings {
           StepDef('Kitchen', '👩‍🍳'),
           StepDef('Sealed', '🏺'),
           StepDef('Shipped', '🚚'),
+          StepDef('Out today', '🛵'),
           StepDef('Delivered', '🏡'),
         ];
 }
@@ -161,47 +163,15 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     super.dispose();
   }
 
+  // Orders saved on this phone + the customer's orders from the server (any phone, the website),
+  // shown at once and refreshed with the latest status from the admin.
   Future<void> _load({bool silent = false}) async {
-    if (!silent) setState(() => _loading = true);
-    try {
-      final r = await http.get(
-        Uri.parse('${widget.apiBase}/my-orders?tab=${_tabs[_tab]}'),
-        headers: widget.headers,
-      ).timeout(const Duration(seconds: 5));
-
-      if (r.statusCode == 200) {
-        final j = jsonDecode(r.body) as Map<String, dynamic>;
-        if (!mounted) return;
-        // the server has no orders for this customer yet → show the ones placed on this phone
-        final int serverTotal = ((j['orders'] as List?) ?? const <dynamic>[]).length + ((j['counts'] as Map?)?.values.fold<int>(0, (int a, dynamic v) => a + ((v is num) ? v.toInt() : 0)) ?? 0);
-        if (serverTotal == 0) {
-          await OrderManager().ensureLoaded();
-          await OrderManager().syncStatuses();
-          if (OrderManager().orders.isNotEmpty) {
-            _loadFromOrderManager();
-            return;
-          }
-        }
-        setState(() {
-          if (j['settings'] != null) {
-            _s = OrdersSettings.fromJson(j['settings']);
-          }
-          _live = j['live'] != null ? LiveInfo.fromJson(j['live']) : null;
-          _orders = ((j['orders'] as List?) ?? [])
-              .map((e) => OrderItem.fromJson(e))
-              .toList();
-          _counts = Map<String, int>.from(j['counts'] ?? {});
-          _loading = false;
-          _error = null;
-        });
-        return;
-      }
-    } catch (_) {
-      // Fallback to local OrderManager
-    }
-
+    if (!silent && _orders.isEmpty) setState(() => _loading = true);
     await OrderManager().ensureLoaded();
-    await OrderManager().syncStatuses(); // latest status from the admin
+    if (!mounted) return;
+    _loadFromOrderManager();
+    await OrderManager().syncStatuses();
+    if (!mounted) return;
     _loadFromOrderManager();
   }
 
@@ -223,16 +193,23 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           (_tab == 1 && isDelivered) ||
           (_tab == 2 && isCancelled)) {
         final firstItem = o.items.isNotEmpty ? o.items.first : null;
+        // steps: Placed, Kitchen, Sealed, Shipped, [Out today], Delivered
+        final bool sixSteps = _s.steps.length >= 6;
+        final bool outToday = statusLower.contains('out today') || statusLower.contains('out for delivery');
         int stepVal = 0;
         if (statusLower.contains('kitchen') || statusLower.contains('prepar')) {
           stepVal = 1;
-        } else if (statusLower.contains('seal')) {
+        } else if (statusLower.contains('seal') || statusLower.contains('pack')) {
           stepVal = 2;
+        } else if (outToday) {
+          stepVal = sixSteps ? 4 : 3;
         } else if (statusLower.contains('ship')) {
           stepVal = 3;
-        } else if (statusLower.contains('deliver')) {
-          stepVal = 4;
+        } else if (isDelivered) {
+          stepVal = sixSteps ? 5 : 4;
         }
+        final Map<String, dynamic> info = OrderManager().liveInfo(o.id);
+        final ({String note, String message}) words = _cardWords(o, info, isDelivered: isDelivered, isCancelled: isCancelled, outToday: outToday);
 
         mapped.add(OrderItem(
           id: o.id,
@@ -245,10 +222,11 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
               : '${o.items.length} item(s)',
           image: firstItem != null ? bestImageFor(firstItem.product.name, firstItem.product.image) : '',
           status: o.status,
-          note: 'Amma is packing your homemade delicacies with extra love 💛',
-          message: 'Estimated delivery: ${o.estimatedDelivery != null ? "${o.estimatedDelivery!.day} ${const <String>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][o.estimatedDelivery!.month - 1]}" : "in 3-5 days"}',
+          note: words.note,
+          message: words.message,
           amount: o.total,
           step: stepVal,
+          rating: (info['rating'] is num) ? (info['rating'] as num).toInt().clamp(0, 5) : 0,
         ));
       }
     }
@@ -289,16 +267,80 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     }
   }
 
+  static const List<String> _mon = <String>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  static String _day(DateTime d) => '${d.day} ${_mon[d.month - 1]}';
+  static String _rs(num v) => '₹${v % 1 == 0 ? v.toInt() : v.toStringAsFixed(2)}';
+
+  /// The handwritten note + blue line on each card, matching what really happened to the order.
+  ({String note, String message}) _cardWords(app_models.Order o, Map<String, dynamic> info,
+      {required bool isDelivered, required bool isCancelled, required bool outToday}) {
+    final String courier = '${info['courierName'] ?? o.courierName ?? ''}'.trim();
+    final String awb = '${info['trackingId'] ?? o.trackingId ?? ''}'.trim();
+    final String via = [if (courier.isNotEmpty) courier, if (awb.isNotEmpty) 'AWB $awb'].join(' · ');
+    if (isCancelled) {
+      final String rs = '${info['refundStatus'] ?? ''}'.toLowerCase();
+      final num amt = (info['refundAmount'] is num && (info['refundAmount'] as num) > 0) ? info['refundAmount'] as num : o.total;
+      final String pay = o.paymentMethod.toLowerCase();
+      String msg;
+      if (rs == 'processed' || rs == 'refunded' || rs == 'done') {
+        msg = 'Refunded ${_rs(amt)} to your account';
+      } else if (rs == 'pending' || rs == 'initiated' || rs == 'created' || rs == 'processing') {
+        msg = 'Refund of ${_rs(amt)} started · Reaches your bank in 5–7 working days';
+      } else if (rs == 'failed') {
+        msg = 'Refund needs a check · We will contact you soon';
+      } else if (pay.contains('cod') || pay.contains('cash') || rs == 'none') {
+        msg = 'No money was taken for this order';
+      } else {
+        msg = 'If you paid online, the refund reaches your bank in 5–7 working days';
+      }
+      return (note: 'This order was cancelled. Hope to cook for you again soon 🙏', message: msg);
+    }
+    if (isDelivered) {
+      final DateTime at = DateTime.tryParse('${info['deliveredAt'] ?? ''}')?.toLocal() ?? o.date;
+      String msg = 'Delivered on ${_day(at)}';
+      final int hoursLeft = 48 - DateTime.now().difference(at).inHours;
+      if (info['deliveredAt'] != null && '${info['deliveredAt']}'.isNotEmpty && hoursLeft > 0 && info['issue'] == null) {
+        msg += ' · Report damage within ${hoursLeft}h';
+      }
+      return (note: 'Hope every spoonful tastes like home 💛', message: msg);
+    }
+    if (outToday) {
+      return (note: 'Your jars are almost home 🛵', message: via.isEmpty ? 'Arriving today' : 'Arriving today · $via');
+    }
+    if (o.status.toLowerCase().contains('ship')) {
+      final String eta = o.estimatedDelivery != null ? ' · Expected ${_day(o.estimatedDelivery!)}' : '';
+      return (note: 'Your jars are on the way, packed safe 🚚', message: via.isEmpty ? 'On the way$eta' : 'On the way · $via');
+    }
+    return (
+      note: 'Amma is packing your homemade delicacies with extra love 💛',
+      message: 'Estimated delivery: ${o.estimatedDelivery != null ? _day(o.estimatedDelivery!) : "in 3-5 days"}',
+    );
+  }
+
   Future<void> _rate(OrderItem o, int stars) async {
     HapticFeedback.selectionClick();
+    final int before = o.rating;
     setState(() => o.rating = stars);
     try {
-      await http.post(
-        Uri.parse('${widget.apiBase}/my-orders/${o.id}/rate'),
-        headers: {'Content-Type': 'application/json', ...?widget.headers},
+      final r = await http.post(
+        Uri.parse('https://admin.adhvaithafoods.in/api/orders/${Uri.encodeComponent(o.id)}/rate'),
+        headers: UserManager().authHeaders,
         body: jsonEncode({'stars': stars}),
-      );
-    } catch (_) {}
+      ).timeout(const Duration(seconds: 10));
+      if (!mounted) return;
+      if (r.statusCode == 200) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Thank you! Your rating reached Amma 💛'), duration: Duration(seconds: 2)));
+      } else {
+        String msg = 'Could not save your rating. Please try again';
+        try { msg = '${(jsonDecode(r.body) as Map)['error'] ?? msg}'; } catch (_) {}
+        setState(() => o.rating = before);
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 2)));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => o.rating = before);
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('No internet. Rating not saved'), duration: Duration(seconds: 2)));
+    }
   }
 
   Widget _logo(double size) {
@@ -1141,7 +1183,14 @@ class _OrderCardState extends State<OrderCard> with TickerProviderStateMixin {
   }
 
   ({String text, Color fg, Color bg}) get _chip {
-    switch (widget.order.status.toLowerCase()) {
+    final String st = widget.order.status.toLowerCase();
+    if (st.contains('cancel')) return (text: 'CANCELLED', fg: _red, bg: const Color(0xFFFDE8EA));
+    if (st.contains('deliver') && !st.contains('out')) return (text: 'DELIVERED', fg: const Color(0xFF1E7A46), bg: const Color(0xFFE6F4EC));
+    if (st.contains('out today') || st.contains('out for delivery')) return (text: 'OUT FOR DELIVERY', fg: const Color(0xFF6B3FD2), bg: const Color(0xFFF0EAFF));
+    if (st.contains('ship')) return (text: 'SHIPPED', fg: const Color(0xFF2E5BD2), bg: const Color(0xFFE8F0FF));
+    if (st.contains('seal') || st.contains('pack')) return (text: 'PACKED', fg: _orange, bg: const Color(0xFFFFF0E0));
+    if (st.contains('kitchen') || st.contains('prepar')) return (text: 'IN KITCHEN', fg: _orange, bg: const Color(0xFFFFF0E0));
+    switch (st) {
       case 'kitchen':
       case 'preparing':
         return (
@@ -1348,7 +1397,7 @@ class _OrderCardState extends State<OrderCard> with TickerProviderStateMixin {
                   ),
                 ),
               ),
-            if (o.step >= 0 && o.step < 4 && widget.steps.length == 5)
+            if (o.step >= 0 && widget.steps.length >= 2 && o.step < widget.steps.length - 1)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: _Tracker(
@@ -1427,7 +1476,9 @@ class _Tracker extends StatelessWidget {
       height: 62,
       child: LayoutBuilder(
         builder: (_, c) {
-          final w = c.maxWidth, gap = (w - 40) / 4;
+          final int n = steps.length;
+          final w = c.maxWidth, gap = (w - 40) / (n - 1);
+          final double slot = gap.clamp(44.0, 60.0);
           double x(int i) => 20 + i * gap;
           return Stack(
             clipBehavior: Clip.none,
@@ -1454,11 +1505,11 @@ class _Tracker extends StatelessWidget {
                   ),
                 ),
               ),
-              for (int i = 0; i < 5; i++)
+              for (int i = 0; i < n; i++)
                 Positioned(
-                  left: x(i) - 30,
+                  left: x(i) - slot / 2,
                   top: 0,
-                  width: 60,
+                  width: slot,
                   child: Column(
                     children: [
                       AnimatedBuilder(
