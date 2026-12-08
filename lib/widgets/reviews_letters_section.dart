@@ -41,9 +41,11 @@ class ReviewLetter {
   final String id, productId, productName, text, name, meta, photoUrl, photoCaption;
   final int stars;
   final bool verified;
+  final bool fromAmma; // Amma's own letter / the "be the first" card: no stars, no product tag, no postmark
   final Color tagBg, tagFg;
   ReviewLetter.fromJson(Map<String, dynamic> j)
       : id = '${j['id']}',
+        fromAmma = j['fromAmma'] == true,
         productId = '${j['productId']}',
         productName = j['productName'] ?? '',
         text = j['text'] ?? '',
@@ -52,7 +54,7 @@ class ReviewLetter {
         photoUrl = j['photoUrl'] ?? '',
         photoCaption = j['photoCaption'] ?? '',
         stars = (int.tryParse('${j['stars'] ?? 5}') ?? 5).clamp(1, 5).toInt(),
-        verified = '${j['verified'] ?? true}' != 'false',
+        verified = j['fromAmma'] != true && '${j['verified'] ?? true}' != 'false',
         tagBg = _hex(j['tagBg'], const Color(0xFFFDE8EA)),
         tagFg = _hex(j['tagFg'], const Color(0xFFC2273A));
 }
@@ -189,8 +191,8 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
     setState(() {
       _s = ReviewsSettings.fromJson(j['settings'] ?? {});
       _items = items;
-      _avg = (j['summary']?['average'] as num?)?.toDouble() ?? 4.9;
-      _count = (j['summary']?['count'] as num?)?.toInt() ?? items.length;
+      _avg = (j['summary']?['average'] as num?)?.toDouble() ?? 0;
+      _count = (j['summary']?['count'] as num?)?.toInt() ?? items.where((ReviewLetter r) => !r.fromAmma).length;
       _idx = items.length * 1000;
       _target = _x = -_idx * _step;
       _revealStart[_idx] = _time + .5;
@@ -200,39 +202,70 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
     _startAuto();
   }
 
+  // Amma's own letter (Admin → App Content → Letters from Home → "Amma's letter"), signed as the kitchen,
+  // and a "be the first" card when no customer letters are approved yet. Nothing here pretends to be a customer.
+  static const String _ammaText =
+      'Every jar leaves my kitchen the way it did for my own family — sun-dried, hand-mixed and sealed with care. Tasted something you loved? Write to me. 💛';
+  static const String _firstText = 'Tasted something you loved? Be the first to write to Amma — your letter could hang right here.';
+
   Future<void> _load() async {
-    // Letters saved in admin (App Content -> Letters from Home) plus customer
-    // letters the admin approved in Reviews. Only approved letters are in this doc.
+    // Customer letters the admin approved in Reviews, plus letters saved in admin. Only approved letters are in this doc.
+    Map<String, dynamic> j = <String, dynamic>{};
     try {
-      final Map<String, dynamic> j = await ApiService.getAppConfig('reviews');
-      if (j.isEmpty) return;
-      final Map settings = (j['settings'] is Map) ? j['settings'] as Map : const {};
-      if (settings['enabled']?.toString() == 'false') {
-        if (mounted) setState(() => _hidden = true);
-        return;
-      }
-      final List list = (j['reviews'] as List?) ?? const [];
-      final List<Map<String, dynamic>> letters = <Map<String, dynamic>>[
-        for (final e in list)
-          if (e is Map && e['enabled']?.toString() != 'false' && (e['text'] ?? '').toString().trim().isNotEmpty) Map<String, dynamic>.from(e),
-      ];
-      if (letters.isEmpty) return;
-      final Map<String, dynamic> base = _defaultReviewsData;
-      _applyData(<String, dynamic>{
-        'settings': <String, dynamic>{...(base['settings'] as Map<String, dynamic>), ...Map<String, dynamic>.from(settings)},
-        'summary': (j['summary'] is Map && (j['summary'] as Map)['count'] != null)
-            ? j['summary']
-            : <String, dynamic>{
-                'count': letters.length,
-                'average': letters.isEmpty
-                    ? 5
-                    : double.parse((letters.map((Map<String, dynamic> e) => (e['stars'] is num) ? (e['stars'] as num).toDouble() : 5.0).reduce((double a, double b) => a + b) / letters.length).toStringAsFixed(1)),
-              },
-        'reviews': letters,
-      });
+      j = await ApiService.getAppConfig('reviews');
     } catch (e) {
-      debugPrint('Reviews fetch failed, using built-in letters: $e');
+      debugPrint('Reviews fetch failed: $e');
     }
+    final Map settings = (j['settings'] is Map) ? j['settings'] as Map : const {};
+    if (settings['enabled']?.toString() == 'false') {
+      if (mounted) setState(() => _hidden = true);
+      return;
+    }
+    final List list = (j['reviews'] as List?) ?? const [];
+    final List<Map<String, dynamic>> letters = <Map<String, dynamic>>[
+      for (final e in list)
+        if (e is Map && e['enabled']?.toString() != 'false' && e['fromAmma'] != true && (e['text'] ?? '').toString().trim().isNotEmpty)
+          Map<String, dynamic>.from(e),
+    ];
+    String str(String k, String def) {
+      final String v = '${settings[k] ?? ''}'.trim();
+      return v.isEmpty ? def : v;
+    }
+
+    final List<Map<String, dynamic>> shown = <Map<String, dynamic>>[
+      if (settings['ammaLetterEnabled']?.toString() != 'false')
+        <String, dynamic>{
+          'id': 'amma',
+          'fromAmma': true,
+          'text': str('ammaLetterText', _ammaText),
+          'name': str('ammaLetterSign', 'Amma'),
+          'meta': str('ammaLetterMeta', "From the AmbhuJakshi kitchen"),
+          'stars': 5,
+        },
+      ...letters,
+      if (letters.isEmpty)
+        <String, dynamic>{
+          'id': 'first',
+          'fromAmma': true,
+          'text': str('emptyText', _firstText),
+          'name': str('emptySign', 'You?'),
+          'meta': 'Tap “Write to Amma” below',
+          'stars': 5,
+        },
+    ];
+    final double avg = letters.isEmpty
+        ? 0
+        : double.parse((letters.map((Map<String, dynamic> e) => (e['stars'] is num) ? (e['stars'] as num).toDouble() : 5.0).reduce((double a, double b) => a + b) / letters.length).toStringAsFixed(1));
+    final Map<String, dynamic> base = _defaultReviewsData;
+    _applyData(<String, dynamic>{
+      'settings': <String, dynamic>{
+        ...(base['settings'] as Map<String, dynamic>),
+        ...Map<String, dynamic>.from(settings),
+        if (letters.isEmpty) 'subtitle': str('emptySubtitle', 'Amma\'s letterbox is waiting 💌'),
+      },
+      'summary': <String, dynamic>{'count': letters.length, 'average': avg},
+      'reviews': shown,
+    });
   }
 
   void _startAuto() {
@@ -333,7 +366,16 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
                       HapticFeedback.lightImpact();
                       await widget.onAdd?.call(_items[((slot % n) + n) % n].productId);
                     },
-                    onOpen: () => widget.onOpenProduct?.call(_items[((slot % n) + n) % n].productId),
+                    onOpen: () {
+                      final ReviewLetter it = _items[((slot % n) + n) % n];
+                      if (it.fromAmma) {
+                        if (it.id == 'first') {
+                          (widget.onWrite ?? () => showWriteToAmmaSheet(context, products: const <String>[]))();
+                        }
+                        return;
+                      }
+                      widget.onOpenProduct?.call(it.productId);
+                    },
                   ),
                 ),
               ),
@@ -354,14 +396,15 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
               ),
           ]),
           const Spacer(),
+          if (_count > 0)
           GestureDetector(onTap: widget.onSeeAll ?? () {
                 HapticFeedback.lightImpact();
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReviewsAllPage(
-                    settings: s, items: _items, avg: _avg, count: _count, onWrite: widget.onWrite)));
+                    settings: s, items: _items.where((ReviewLetter r) => !r.fromAmma).toList(), avg: _avg, count: _count, onWrite: widget.onWrite)));
               },
               child: Text('${s.seeAllLabel} ${_fmt(_count)} →', style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w600, color: s.gold))),
           const SizedBox(width: 14),
-          _ShineButton(label: s.writeLabel, shine: _shine, onTap: widget.onWrite ?? () => showWriteToAmmaSheet(context, products: _items.map((ReviewLetter r) => r.productName).toList())),
+          _ShineButton(label: s.writeLabel, shine: _shine, onTap: widget.onWrite ?? () => showWriteToAmmaSheet(context, products: _items.where((ReviewLetter r) => !r.fromAmma && r.productName.isNotEmpty).map((ReviewLetter r) => r.productName).toSet().toList())),
         ])),
       ]),
     );
@@ -370,7 +413,11 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
   String _fmt(int n) => n >= 1000 ? '${(n / 1000).toStringAsFixed(n % 1000 == 0 ? 0 : 1)}k'.replaceAll('.0k', 'k') : '$n';
 
   Widget _medal(ReviewsSettings s) {
-    final ring = s.ringText.isNotEmpty ? s.ringText : '★ ${_fmt(_count)} REVIEWS ★ MADE WITH LOVE ★ ';
+    // never show a made-up review count: admin ring text is used only when it has no number in it
+    final bool adminRingOk = s.ringText.isNotEmpty && !RegExp(r'\d').hasMatch(s.ringText);
+    final ring = adminRingOk
+        ? s.ringText
+        : (_count > 0 ? '★ ${_fmt(_count)} LETTERS ★ MADE WITH LOVE ★ ' : '★ MADE WITH LOVE ★ FROM AMMA\'S KITCHEN ★ ');
     return SizedBox(
       width: 88, height: 88,
       child: Stack(alignment: Alignment.center, children: [
@@ -394,6 +441,9 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
               alignment: Alignment(3 - 6 * (_shine.value / .5).clamp(0.0, 1.0), 0), widthFactor: .35,
               child: Transform.rotate(angle: .4, child: Container(decoration: BoxDecoration(gradient: LinearGradient(
                   colors: [Colors.white.withOpacity(0), Colors.white.withOpacity(.6), Colors.white.withOpacity(0)]))))))),
+            if (_count == 0)
+              const Center(child: Text('💌', style: TextStyle(fontSize: 24)))
+            else
             Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
               AnimatedBuilder(animation: _score, builder: (_, __) => Text(
                   (_avg * Curves.easeOutCubic.transform(_score.value)).toStringAsFixed(1),
@@ -453,8 +503,12 @@ class _Letter extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(28, 14, 14, 20),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('★' * r.stars + '☆' * (5 - r.stars),
-                            style: const TextStyle(fontSize: 13, letterSpacing: 1.5, color: Color(0xFFE39B1C))),
+                        if (r.fromAmma)
+                          Text(r.id == 'amma' ? '💌 A note from Amma' : '✍️ Your letter here',
+                              style: GoogleFonts.poppins(fontSize: 9.5, fontWeight: FontWeight.w700, color: const Color(0xFFC2273A)))
+                        else
+                          Text('★' * r.stars + '☆' * (5 - r.stars),
+                              style: const TextStyle(fontSize: 13, letterSpacing: 1.5, color: Color(0xFFE39B1C))),
                         SizedBox(width: 128, child: _masked(textP, Text(r.text,
                             style: GoogleFonts.kalam(fontSize: 13.5, height: 22 / 13.5, color: const Color(0xFF24325E))))),
                         const SizedBox(height: 2),
@@ -462,6 +516,7 @@ class _Letter extends StatelessWidget {
                           Text('— ${r.name}', style: GoogleFonts.dancingScript(fontSize: 18, height: 1, fontWeight: FontWeight.w700, color: const Color(0xFF1F3A8A))),
                           Text(r.meta, style: GoogleFonts.poppins(fontSize: 8.5, color: const Color(0xFF8A7660))),
                         ])),
+                        if (!r.fromAmma && r.productName.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         GestureDetector(
                           onTap: onAdd,
@@ -471,6 +526,7 @@ class _Letter extends StatelessWidget {
                             child: Text('${r.productName}  ·  Add +', style: GoogleFonts.poppins(fontSize: 8.5, fontWeight: FontWeight.w700, color: r.tagFg)),
                           ),
                         ),
+                        ],
                       ]),
                     ),
                   ),
