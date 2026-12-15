@@ -1184,7 +1184,9 @@ class _OrderCardState extends State<OrderCard> with TickerProviderStateMixin {
 
   ({String text, Color fg, Color bg}) get _chip {
     final String st = widget.order.status.toLowerCase();
-    if (st.contains('cancel')) return (text: 'CANCELLED', fg: _red, bg: const Color(0xFFFDE8EA));
+    if (st.contains('cancel') || st.contains('reject')) return (text: 'CANCELLED', fg: _red, bg: const Color(0xFFFDE8EA));
+    if (st.contains('return')) return (text: 'RETURNED', fg: _red, bg: const Color(0xFFFDE8EA));
+    if (st.contains('out_for') || st.contains('out for')) return (text: 'OUT FOR DELIVERY', fg: const Color(0xFF6B3FD2), bg: const Color(0xFFF0EAFF));
     if (st.contains('deliver') && !st.contains('out')) return (text: 'DELIVERED', fg: const Color(0xFF1E7A46), bg: const Color(0xFFE6F4EC));
     if (st.contains('out today') || st.contains('out for delivery')) return (text: 'OUT FOR DELIVERY', fg: const Color(0xFF6B3FD2), bg: const Color(0xFFF0EAFF));
     if (st.contains('ship')) return (text: 'SHIPPED', fg: const Color(0xFF2E5BD2), bg: const Color(0xFFE8F0FF));

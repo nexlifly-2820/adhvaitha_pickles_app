@@ -28,6 +28,7 @@ import 'product_repository.dart';
 import 'app_config_repository.dart';
 import 'journey_components.dart';
 import 'widgets/home_header.dart';
+import 'widgets/header_video_cache.dart';
 import 'widgets/royal_collections.dart';
 import 'widgets/featured_video_showcase.dart';
 import 'widgets/festival_section.dart' hide Product;
@@ -190,11 +191,20 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   VideoPlayerController? _homeVideoController;
   bool _isHomeVideoInitialized = false;
   Map<String, dynamic> homeVideoConfig = {};
+  // Last header video link, remembered on the phone so the header loads the right video
+  // straight away (before admin settings arrive) — only one load, no restart.
+  String? _savedHeaderUrl;
+  bool _homeConfigLoaded = false;
   StreamSubscription? _homeVideoSub;
 
   @override
   void initState() {
     super.initState();
+    if (HeaderVideoPreloader.savedUrl.isNotEmpty) _savedHeaderUrl = HeaderVideoPreloader.savedUrl; // known instantly
+    SharedPreferences.getInstance().then((prefs) {
+      final String? u = prefs.getString('home_header_video_url');
+      if (mounted && !_homeConfigLoaded && _savedHeaderUrl == null) setState(() => _savedHeaderUrl = u ?? '');
+    });
     _startConfigListeners();
     _determinePosition();
     HomeCategoriesStore.load(); // admin-managed category strip
@@ -453,13 +463,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
     _homeVideoSub = AppConfigRepository().getHomeVideoConfigStream().listen((data) {
       if (mounted) {
-        setState(() => homeVideoConfig = data);
+        setState(() { homeVideoConfig = data; _homeConfigLoaded = true; });
+        final String hu = (data['header_video_enabled'] == false) ? '' : (data['header_video_url'] ?? data['video_url'] ?? data['header_video'] ?? data['url'] ?? data['video'] ?? 'https://media.nexlifly.in/videos/home-video.mp4').toString().trim();
+        SharedPreferences.getInstance().then((prefs) => prefs.setString('home_header_video_url', hu));
         final enabled = data['enabled'] != false;
         // second video ("Amma's Kitchen") = Sector 2 video, NOT the header video
         final rawUrl = (data['featured_video_url'] ?? data['video_url'] ?? data['url'] ?? '').toString().trim();
         final url = rawUrl.isEmpty ? 'assets/images/ambhujakshi-all.mp4' : (rawUrl.startsWith('http') || rawUrl.startsWith('assets/') ? rawUrl : 'https://admin.adhvaithafoods.in/${rawUrl.startsWith('/') ? rawUrl.substring(1) : rawUrl}');
         if (enabled && url.isNotEmpty) {
-          _initHomeVideo(url);
+          // let the header video start first; this one is further down the page
+          Future<void>.delayed(const Duration(milliseconds: 1500), () { if (mounted) _initHomeVideo(url); });
         }
       }
     });
@@ -625,7 +638,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             child: OffscreenPause(child: ListenableBuilder(
               listenable: CartManager(),
               builder: (context, _) {
-                final String headerVideoUrl = (homeVideoConfig['header_video_enabled'] == false)
+                final String headerVideoUrl = !_homeConfigLoaded
+                    ? (_savedHeaderUrl ?? '') // '' = wait (red poster) instead of loading a wrong video first
+                    : (homeVideoConfig['header_video_enabled'] == false)
                     ? ''
                     : (homeVideoConfig['header_video_url'] ?? homeVideoConfig['video_url'] ?? homeVideoConfig['header_video'] ?? homeVideoConfig['url'] ?? homeVideoConfig['video'] ?? 'https://media.nexlifly.in/videos/home-video.mp4').toString().trim();
                 final double sb = MediaQuery.of(context).padding.top;
@@ -635,7 +650,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   height: headerH + kStripHeight - overlap,
                   child: Stack(children: [
                     Positioned(top: 0, left: 0, right: 0, height: headerH, child: HomeHeader(
-                  key: ValueKey<String>('header-$headerVideoUrl'), // reload header when the link changes
+                  key: const ValueKey<String>('home-header'), // link changes are handled inside (no full reload)
                   videoUrl: headerVideoUrl,
                   location: _currentAddress,
                   userName: UserManager().userName.isNotEmpty ? UserManager().userName : 'Guest',

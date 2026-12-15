@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:video_player/video_player.dart';
+import 'widgets/header_video_cache.dart';
 import 'main.dart';
 import 'login_page.dart';
 import 'user_manager.dart';
@@ -127,6 +128,12 @@ class _SplashScreenState extends State<SplashScreen> {
       }
     } catch (e) {
       debugPrint("Splash config error: $e");
+    }
+
+    // Home header video must be ready before the home page opens (shows instantly there).
+    await HeaderVideoPreloader.waitReady(const Duration(milliseconds: 2500));
+    if (mounted) {
+      try { await precacheImage(const AssetImage('assets/images/header_poster.jpg'), context); } catch (_) {}
     }
 
     Widget nextScreen;

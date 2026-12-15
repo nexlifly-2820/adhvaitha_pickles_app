@@ -28,6 +28,7 @@ import 'image_util.dart';
 import 'widgets/cart_bar.dart' show cartScreensOpen;
 import 'widgets/bundle_sheet.dart';
 import 'widgets/cart_upsell.dart';
+import 'widgets/delivery_check.dart';
 import 'widgets/offers_section.dart' show HomeOffersStore, HomeOffer;
 import 'order_manager.dart';
 import 'shop_catalog.dart';
@@ -352,6 +353,14 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
               _ticket(bill), // promo code, right under the items
               // free delivery row · goes well with your order · browse by category
               CartUpsell(freeAt: _d(bill['freeDeliveryAt']) > 0 ? _d(bill['freeDeliveryAt']) : 500),
+              const SizedBox(height: 12),
+              // check delivery by pincode (Shiprocket couriers · COD · dates) — same box as the product page
+              _head('CHECK DELIVERY'),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x1F8B5E3C))),
+                child: const DeliveryCheck(),
+              ),
               const SizedBox(height: 12),
               _freshness(),
               const SizedBox(height: 16),

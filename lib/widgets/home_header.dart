@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'category_tabs.dart';
+import 'header_video_cache.dart';
 
 class HeaderCategory {
   final String name;
@@ -62,6 +63,7 @@ class _HomeHeaderState extends State<HomeHeader> with WidgetsBindingObserver {
   bool _isInitialized = false;
   bool _isVisible = true;
   String _currentUrl = '';
+  static const String _shippedMarker = '__shipped__';
 
   @override
   void initState() {
@@ -85,13 +87,60 @@ class _HomeHeaderState extends State<HomeHeader> with WidgetsBindingObserver {
   }
 
   int _attempt = 0;
+  String _upgrading = '';
+
+  /// Downloads the new admin video in the background, prepares it fully off-screen,
+  /// then swaps it in place of the playing one in a single frame (no blank, no red).
+  Future<void> _upgradeTo(String url) async {
+    if (_upgrading == url || _currentUrl == url) return;
+    _upgrading = url;
+    try {
+      await HeaderVideoCache.save(url);
+      final file = await HeaderVideoCache.cached(url);
+      if (!mounted || _upgrading != url || file == null) return;
+      final VideoPlayerController next = VideoPlayerController.file(file, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
+      try {
+        await next.initialize().timeout(const Duration(seconds: 15));
+        await next.setVolume(0);
+        await next.setLooping(true);
+        if (_isVisible) await next.play();
+      } catch (_) {
+        await next.dispose().catchError((Object _) {});
+        return; // keep the current video; try again next app open
+      }
+      if (!mounted || _upgrading != url) { await next.dispose(); return; }
+      final VideoPlayerController? old = _ctrl;
+      setState(() { _ctrl = next; _currentUrl = url; _isInitialized = true; });
+      debugPrint('[HomeHeader] switched to new header video');
+      WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+    } finally {
+      if (_upgrading == url) _upgrading = '';
+    }
+  }
 
   Future<void> _initVideo(String url, {bool isRetry = false}) async {
     url = url.trim();
     debugPrint('[HomeHeader] _initVideo: "$url" (retry: $isRetry)');
-    // empty = settings not loaded yet -> keep the red poster, load nothing
-    if (url.isEmpty) return;
+    // empty = settings not loaded yet (fresh install): show the copy shipped in the app if it is ready
+    if (url.isEmpty) {
+      if (_ctrl != null) return;
+      final VideoPlayerController? pre = await HeaderVideoPreloader.take('');
+      if (pre == null) return;
+      if (!mounted || _ctrl != null) { await pre.dispose(); return; }
+      _ctrl = pre;
+      _currentUrl = _shippedMarker;
+      if (_isVisible) await pre.play();
+      if (mounted && _ctrl == pre) setState(() => _isInitialized = true);
+      return;
+    }
     if (url == _currentUrl && _ctrl != null && _isInitialized) return;
+    // A video is already playing and the admin link is new/different:
+    // keep the current video on screen and swap only when the new one is fully ready
+    // (never a red/blank screen in between).
+    if (_ctrl != null && _isInitialized && url.startsWith('http')) {
+      _upgradeTo(url);
+      return;
+    }
     _currentUrl = url;
     if (!isRetry) _attempt = 0;
 
@@ -102,11 +151,37 @@ class _HomeHeaderState extends State<HomeHeader> with WidgetsBindingObserver {
 
     final bool isNetwork = url.startsWith('http');
     final String assetPath = isNetwork || url.startsWith('assets/') ? url : 'assets/images/$url';
-    final VideoPlayerController c = isNetwork
-        ? VideoPlayerController.networkUrl(Uri.parse(url),
-            videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true))
-        : VideoPlayerController.asset(assetPath,
-            videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
+    final VideoPlayerOptions opts = VideoPlayerOptions(mixWithOthers: true);
+    // Ready from the splash screen? use it as-is: shows instantly, no loading.
+    if (_attempt == 0) {
+      final VideoPlayerController? pre = await HeaderVideoPreloader.take(url);
+      if (!mounted || _currentUrl != url) { await pre?.dispose(); return; }
+      if (pre != null) {
+        _ctrl = pre;
+        final bool stale = HeaderVideoPreloader.lastTakenFor != url;
+        if (stale) _currentUrl = HeaderVideoPreloader.lastTakenShipped ? _shippedMarker : HeaderVideoPreloader.lastTakenFor;
+        if (_isVisible) await pre.play();
+        if (mounted && _ctrl == pre) setState(() => _isInitialized = true);
+        debugPrint('[HomeHeader] using preloaded video (stale: $stale)');
+        if (stale && isNetwork) _upgradeTo(url); // new admin video: swap in when ready
+        return;
+      }
+    }
+    VideoPlayerController c;
+    if (isNetwork) {
+      // Saved on the phone? play it instantly. Otherwise stream now and save a copy for next time.
+      final cachedFile = await HeaderVideoCache.cached(url);
+      if (!mounted || _currentUrl != url) return;
+      if (cachedFile != null) {
+        debugPrint('[HomeHeader] playing saved copy ${cachedFile.path}');
+        c = VideoPlayerController.file(cachedFile, videoPlayerOptions: opts);
+      } else {
+        c = VideoPlayerController.networkUrl(Uri.parse(url), videoPlayerOptions: opts);
+        HeaderVideoCache.save(url);
+      }
+    } else {
+      c = VideoPlayerController.asset(assetPath, videoPlayerOptions: opts);
+    }
     _ctrl = c;
 
     try {
@@ -191,9 +266,13 @@ class _HomeHeaderState extends State<HomeHeader> with WidgetsBindingObserver {
           height: 420 * s,
           child: Stack(
             children: [
-              // Poster background (Red gradient)
-              const Positioned.fill(
-                child: DecoratedBox(
+              // Poster: first frame of the header video (shown until the video paints; red only if missing)
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/header_poster.jpg',
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, __, ___) => const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
                       center: Alignment(0, .45),
@@ -203,13 +282,14 @@ class _HomeHeaderState extends State<HomeHeader> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+                ),
               ),
               // Video Player with AnimatedOpacity fade-in
               if (_isInitialized && _ctrl != null)
                 Positioned.fill(
                   child: AnimatedOpacity(
                     opacity: _isInitialized ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 400),
+                    duration: Duration.zero, // poster underneath matches the first frame: no fade needed
                     child: FittedBox(
                       fit: BoxFit.cover,
                       clipBehavior: Clip.hardEdge,

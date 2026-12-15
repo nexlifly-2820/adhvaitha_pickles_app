@@ -26,6 +26,7 @@ import 'user_manager.dart';
 import 'widgets/tab_transition_video_overlay.dart';
 import 'widgets/cart_bar.dart';
 import 'widgets/offline_banner.dart';
+import 'widgets/header_video_cache.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
@@ -34,6 +35,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  HeaderVideoPreloader.start(); // home header video gets ready during the splash screen
   await Firebase.initializeApp();
   
   // Initialize Managers

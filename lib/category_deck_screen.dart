@@ -306,7 +306,7 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
       ok = await (widget.onAdd?.call(p.id, v.id, q) ?? Future.value(true));
     }
     if (!ok && mounted) { setState(() => _qty[p.id] = before); return; }
-    if (before == 0 && q > 0 && mounted) _toast('🛒 ${p.name} added');
+    if (before == 0 && q > 0 && mounted) _toast('${p.name} added to cart');
   }
 
   void _open(DeckProduct p) {
@@ -414,7 +414,7 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(color: Colors.black.withOpacity(.25), borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
-          for (final (i, label) in [(0, '✨ Taste deck'), (1, '☰ List view')])
+          for (final (i, label, icon) in [(0, 'Taste deck', Icons.style_outlined), (1, 'List view', Icons.view_list_rounded)])
             Expanded(child: GestureDetector(
               onTap: () => setState(() => _list = i == 1),
               child: AnimatedContainer(
@@ -422,8 +422,12 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(color: (_list ? 1 : 0) == i ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(11)),
                 alignment: Alignment.center,
-                child: Text(label, style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w700,
-                    color: (_list ? 1 : 0) == i ? const Color(0xFF2A0806) : Colors.white70)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, size: 16, color: (_list ? 1 : 0) == i ? const Color(0xFF2A0806) : Colors.white),
+                  const SizedBox(width: 6),
+                  Text(label, style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w700,
+                      color: (_list ? 1 : 0) == i ? const Color(0xFF2A0806) : Colors.white)),
+                ]),
               ),
             )),
         ]),
@@ -449,7 +453,7 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
       const SizedBox(height: 12),
       _actions(),
       const SizedBox(height: 8),
-      Text('Swipe to see next · tap Add to add · tap card for details', style: GoogleFonts.poppins(fontSize: 10, color: Colors.white60)),
+      Text('Swipe for the next one · Tap the card for details', style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w500, color: Colors.white.withOpacity(.85))),
       SizedBox(height: 12 + MediaQuery.of(context).padding.bottom),
     ]);
   }
@@ -520,31 +524,34 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
           Positioned(left: 16, top: 16, child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(color: _gold, borderRadius: BorderRadius.circular(10)),
-            child: Text(p.tag.toUpperCase(), style: GoogleFonts.poppins(fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: const Color(0xFF3B1F00))),
+            child: Text(_clean(p.tag).toUpperCase(), style: GoogleFonts.poppins(fontSize: 10.5, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: const Color(0xFF3B1F00))),
           )),
-        if (p.rating > 0)
-          Positioned(right: 16, top: 16, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-            child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), color: Colors.white24,
-                child: Text('★ ${p.rating.toStringAsFixed(1)}', style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white))),
-          ))),
         if (v != null)
           Positioned(right: 18, bottom: 68, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(_rs(v.price), style: GoogleFonts.rozhaOne(fontSize: 30, color: _gold)),
-            if (v.mrp > v.price) Text(_rs(v.mrp), style: GoogleFonts.poppins(fontSize: 11, color: Colors.white60, decoration: TextDecoration.lineThrough)),
+            if (v.mrp > v.price) Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(_rs(v.mrp), style: GoogleFonts.poppins(fontSize: 13, color: Colors.white.withOpacity(.8),
+                  decoration: TextDecoration.lineThrough, decorationColor: Colors.white.withOpacity(.8))),
+              const SizedBox(width: 6),
+              Text('${((v.mrp - v.price) / v.mrp * 100).round()}% off', style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF8BE0A0))),
+            ]),
           ])),
         Positioned(left: 18, right: 18, bottom: 18, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(p.name, style: GoogleFonts.rozhaOne(fontSize: 34, height: 1, color: Colors.white)),
           Padding(padding: const EdgeInsets.only(right: 90),
               child: Text(p.description, maxLines: 2, style: GoogleFonts.kalam(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white.withOpacity(.9)))),
           const SizedBox(height: 8),
-          Row(children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             _chillies(p.spice, 16, dark: true),
             if (p.cureNote.isNotEmpty) ...[
               const SizedBox(width: 10),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(.15), borderRadius: BorderRadius.circular(12)),
-                  child: Text(p.cureNote, style: GoogleFonts.poppins(fontSize: 9.5, fontWeight: FontWeight.w600, color: Colors.white))),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white38)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(p.cureNote.toLowerCase().contains('sun') ? Icons.wb_sunny_outlined : Icons.verified_outlined, size: 14, color: _gold),
+                    const SizedBox(width: 5),
+                    Text(_clean(p.cureNote), style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white)),
+                  ])),
             ],
           ]),
           const SizedBox(height: 12),
@@ -555,11 +562,11 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   margin: const EdgeInsets.only(right: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
                       color: (_variant[p.id] ?? 0) == i ? Colors.white : Colors.white.withOpacity(.14),
-                      border: Border.all(color: Colors.white24)),
-                  child: Text(p.variants[i].label, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w700,
+                      border: Border.all(color: Colors.white54)),
+                  child: Text(p.variants[i].label, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w700,
                       color: (_variant[p.id] ?? 0) == i ? const Color(0xFF2A0806) : Colors.white)),
                 ),
               ),
@@ -569,35 +576,48 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
     );
   }
 
-  Widget _round(Widget child, VoidCallback onTap, {double size = 46}) => GestureDetector(
-        onTap: onTap,
-        child: Container(width: size, height: size, alignment: Alignment.center,
-            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(.6), blurRadius: 20, offset: const Offset(0, 12), spreadRadius: -8)]),
-            child: child),
+  Widget _round(Widget child, VoidCallback onTap, {double size = 46, String label = ''}) => Semantics(
+        button: true, label: label,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: size, height: size, alignment: Alignment.center,
+                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(.6), blurRadius: 20, offset: const Offset(0, 12), spreadRadius: -8)]),
+                child: child),
+            if (label.isNotEmpty) ...[
+              const SizedBox(height: 5),
+              Text(label, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white.withOpacity(.85))),
+            ],
+          ]),
+        ),
       );
 
   Widget _actions() {
     final p = _p, q = _qty[p.id] ?? 0, wished = _wish.contains(p.id);
     const ink = Color(0xFF2A0806);
-    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      _round(const Icon(Icons.chevron_left_rounded, color: ink, size: 26), () => _move(-1)),
+    return Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _round(const Icon(Icons.chevron_left_rounded, color: ink, size: 26), () => _move(-1), label: 'Prev'),
       const SizedBox(width: 12),
-      _round(const Icon(Icons.undo_rounded, color: ink, size: 20), () => _move(-1)), // ↶ back to the previous pickle
+      _round(const Icon(Icons.undo_rounded, color: ink, size: 20), () => _move(-1), label: 'Undo'), // ↶ back to the previous pickle
       const SizedBox(width: 12),
       AnimatedContainer(
         duration: const Duration(milliseconds: 350), curve: Curves.easeOutBack,
-        width: q > 0 ? 120 : 72, height: 72,
+        width: q > 0 ? 124 : 112, height: 56,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(36),
+          borderRadius: BorderRadius.circular(28),
           gradient: q > 0 ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_gold, Color(0xFFE9A23B)]),
           color: q > 0 ? const Color(0xFF1E7A46) : null,
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(.6), blurRadius: 20, offset: const Offset(0, 12), spreadRadius: -8)],
         ),
         child: q == 0
             ? GestureDetector(onTap: () => _setQty(p, 1), behavior: HitTestBehavior.opaque,
-                child: Center(child: Text('Add\n🛒', textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(fontSize: 13, height: 1.1, fontWeight: FontWeight.w800, color: const Color(0xFF3B1F00)))))
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Icon(Icons.add_shopping_cart_rounded, size: 19, color: Color(0xFF3B1F00)),
+                  const SizedBox(width: 6),
+                  Text('Add', style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF3B1F00))),
+                ]))
             : Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                 GestureDetector(onTap: () => _setQty(p, q - 1), child: const Icon(Icons.remove_rounded, color: Colors.white)),
                 Text('$q', style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
@@ -609,9 +629,9 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
         HapticFeedback.selectionClick();
         setState(() => wished ? _wish.remove(p.id) : _wish.add(p.id));
         widget.onWishlist?.call(p.id);
-      }),
+      }, label: wished ? 'Saved' : 'Save'),
       const SizedBox(width: 12),
-      _round(const Icon(Icons.chevron_right_rounded, color: ink, size: 26), () => _move(1)),
+      _round(const Icon(Icons.chevron_right_rounded, color: ink, size: 26), () => _move(1), label: 'Next'),
     ]);
   }
 
@@ -644,7 +664,6 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
                     Row(children: [
                       _chillies(p.spice, 12, dark: true),
                       const SizedBox(width: 6),
-                      if (p.rating > 0) Text('★ ${p.rating.toStringAsFixed(1)}', style: GoogleFonts.poppins(fontSize: 9.5, color: Colors.white)),
                     ]),
                     const SizedBox(height: 6),
                     Row(children: [
@@ -656,7 +675,7 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
                           duration: const Duration(milliseconds: 300),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(color: q > 0 ? const Color(0xFF1E7A46) : _gold, borderRadius: BorderRadius.circular(10)),
-                          child: Text(q > 0 ? '✓ Added' : 'Add +', style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w800,
+                          child: Text(q > 0 ? 'Added' : 'Add', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w800,
                               color: q > 0 ? Colors.white : const Color(0xFF3B1F00))),
                         ),
                       ),
@@ -669,12 +688,26 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
         },
       );
 
-  Widget _chillies(int n, double size, {bool dark = false}) => Row(children: [
+  // Heat meter: 5 bars + a word, readable on dark cards (replaces the chilli emojis).
+  static const _heatWords = ['No heat', 'Mild', 'Medium', 'Hot', 'Very hot', 'Extra hot'];
+  Widget _chillies(int n, double size, {bool dark = false}) {
+    final big = size >= 14;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text('Heat · ${_heatWords[n.clamp(0, 5)]}', style: GoogleFonts.poppins(fontSize: big ? 11.5 : 10.5, fontWeight: FontWeight.w600, color: Colors.white.withOpacity(.9))),
+      const SizedBox(height: 4),
+      Row(mainAxisSize: MainAxisSize.min, children: [
         for (int i = 0; i < 5; i++)
-          Padding(
-            padding: const EdgeInsets.only(right: 1),
-            child: Transform.rotate(angle: -.5, child: Opacity(opacity: i < n ? 1 : .3,
-                child: Text('🌶️', style: TextStyle(fontSize: size * .8)))),
+          Container(
+            width: big ? 16 : 11, height: big ? 6 : 5, margin: const EdgeInsets.only(right: 3),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(3),
+                color: i < n ? const Color(0xFFE4572E) : Colors.white.withOpacity(.22)),
           ),
-      ]);
+      ]),
+    ]);
+  }
+
+  // Removes emojis from admin-entered tags/notes so labels look clean and professional.
+  static String _clean(String t) => t
+      .replaceAll(RegExp(r'[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B00}-\u{2BFF}]', unicode: true), '')
+      .trim();
 }
