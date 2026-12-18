@@ -26,6 +26,7 @@ import 'user_manager.dart';
 import 'widgets/tab_transition_video_overlay.dart';
 import 'widgets/cart_bar.dart';
 import 'widgets/offline_banner.dart';
+import 'widgets/fssai_strip.dart';
 import 'widgets/header_video_cache.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -97,7 +98,8 @@ class MyApp extends StatelessWidget {
           iconTheme: const IconThemeData(color: Color(0xFF18453B)),
         ),
       ),
-      builder: (BuildContext context, Widget? child) => OfflineBanner(child: child ?? const SizedBox.shrink()),
+      // FSSAI licence strip at the bottom of every screen
+      builder: (BuildContext context, Widget? child) => FssaiFrame(child: OfflineBanner(child: child ?? const SizedBox.shrink())),
       home: const SplashScreen(),
     );
   }

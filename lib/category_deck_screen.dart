@@ -514,7 +514,7 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: _lLine)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: Color(0xFFFBF1E0)),
+          _Sunburst(palette: _burstColors[math.max(0, _items.indexOf(p)) % _burstColors.length]),
           if (_isCutout(photo))
             Padding(padding: const EdgeInsets.fromLTRB(24, 30, 24, 8), child: _smartImage(photo, fit: BoxFit.contain))
           else
@@ -792,4 +792,53 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
   static String _clean(String t) => t
       .replaceAll(RegExp(r'[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B00}-\u{2BFF}]', unicode: true), '')
       .trim();
+}
+
+
+// ───── Sunburst photo background: a different colour on every card ─────
+// Each entry: [ray colour A, ray colour B, centre glow]
+const List<List<Color>> _burstColors = [
+  [Color(0xFFE8613A), Color(0xFFD9502C), Color(0xFFFFE2B0)], // chilli orange
+  [Color(0xFF2E8B57), Color(0xFF23764A), Color(0xFFE6F7C8)], // leaf green
+  [Color(0xFFE8A820), Color(0xFFD69510), Color(0xFFFFF1C4)], // turmeric
+  [Color(0xFFC2185B), Color(0xFFAD1457), Color(0xFFFFD6E4)], // rose
+  [Color(0xFF8E2418), Color(0xFF7A1C12), Color(0xFFFFD9A8)], // deep red
+  [Color(0xFF1E6FB8), Color(0xFF185E9E), Color(0xFFD8ECFF)], // blue
+  [Color(0xFF6A3FB5), Color(0xFF5A329C), Color(0xFFEADCFF)], // purple
+  [Color(0xFF00897B), Color(0xFF00796B), Color(0xFFD3F5EF)], // teal
+];
+
+class _Sunburst extends StatelessWidget {
+  final List<Color> palette;
+  const _Sunburst({required this.palette});
+  @override
+  Widget build(BuildContext context) => CustomPaint(painter: _SunburstPainter(palette));
+}
+
+class _SunburstPainter extends CustomPainter {
+  final List<Color> p;
+  _SunburstPainter(this.p);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = Offset(size.width / 2, size.height * 0.58);
+    final double r = math.sqrt(size.width * size.width + size.height * size.height);
+    canvas.drawRect(Offset.zero & size, Paint()..color = p[1]);
+    final Paint ray = Paint()..color = p[0];
+    const int n = 18;
+    for (int i = 0; i < n; i++) {
+      final double a = i * 2 * math.pi / n;
+      final double b = a + math.pi / n;
+      final Path path = Path()
+        ..moveTo(c.dx, c.dy)
+        ..lineTo(c.dx + r * math.cos(a), c.dy + r * math.sin(a))
+        ..lineTo(c.dx + r * math.cos(b), c.dy + r * math.sin(b))
+        ..close();
+      canvas.drawPath(path, ray);
+    }
+    final double g = size.shortestSide * 0.62;
+    canvas.drawCircle(c, g, Paint()..shader = RadialGradient(colors: [p[2], p[2].withOpacity(0.55), p[2].withOpacity(0)], stops: const [0.0, 0.3, 1.0]).createShader(Rect.fromCircle(center: c, radius: g)));
+  }
+
+  @override
+  bool shouldRepaint(covariant _SunburstPainter old) => old.p != p;
 }

@@ -9,6 +9,8 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:math' as math;
 import 'shop_settings.dart';
+import 'image_util.dart';
+import 'widgets/deal_cards.dart' show cutoutAsset;
 
 class SearchPage extends StatefulWidget {
   final bool autoListen;
@@ -134,47 +136,147 @@ class _SearchPageState extends State<SearchPage> {
     return scored.take(5).map((MapEntry<Product, int> e) => e.key).toList();
   }
 
+  // ───── e-commerce style search: ranked by relevance, with category filter + sort ─────
+  String _filterCat = 'All';
+  String _sort = 'relevance'; // relevance | low | high | az
+
+  static const Map<String, List<String>> _aliases = <String, List<String>>{
+    'spicy': <String>['karam', 'chilli', 'mirapa', 'hot', 'avakaya', 'gongura'],
+    'hot': <String>['karam', 'chilli', 'mirapa', 'spicy'],
+    'sweet': <String>['laddu', 'bellam', 'jaggery', 'patti', 'jamun', 'chekki', 'sweet'],
+    'pickle': <String>['pickle', 'pachadi', 'avakaya', 'uppava', 'maagaya'],
+    'podi': <String>['podi', 'powder', 'karam', 'masala'],
+    'powder': <String>['podi', 'powder', 'masala'],
+    'snack': <String>['chips', 'papad', 'mixture', 'chakinalu', 'janthukalu', 'bundhi', 'whills'],
+    'mango': <String>['avakaya', 'maagaya', 'uppava', 'mango'],
+    'laddu': <String>['laddu', 'laddoo', 'ladoo'],
+  };
+
+  static List<String> _words(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9₹ ]'), ' ').split(' ').where((String w) => w.isNotEmpty).toList();
+
+  static double _minPrice(Product p) {
+    final List<double> v = p.weightPriceMap.values.where((double x) => x > 0).toList()..sort();
+    return v.isEmpty ? 0 : v.first;
+  }
+
+  /// score how well one query word matches a product (0 = no match)
+  int _tokenScore(Product p, String t) {
+    final String name = p.name.toLowerCase();
+    final List<String> nameW = _words(p.name);
+    if (name == t) return 100;
+    if (name.startsWith(t)) return 90;
+    if (nameW.any((String w) => w.startsWith(t))) return 75;
+    if (t.length >= 3 && name.contains(t)) return 55;
+    if (t.length >= 3) {
+      if (_words(p.category).any((String w) => w.startsWith(t))) return 45;
+      final List<String> al = _aliases.entries.where((MapEntry<String, List<String>> e) => e.key.startsWith(t) || t.startsWith(e.key)).expand((MapEntry<String, List<String>> e) => e.value).toList();
+      if (al.isNotEmpty && al.any((String a) => name.contains(a) || p.category.toLowerCase().contains(a))) return 40;
+      final bool ing = p.ingredients.any((Map<String, String> i) => _words('${i['name'] ?? ''} ${i['title'] ?? ''}').any((String w) => w.startsWith(t)));
+      if (ing) return 28;
+      if (p.secretIngredient.name.toLowerCase().contains(t)) return 22;
+      if (p.origin.toLowerCase().contains(t)) return 18;
+    }
+    if (t.length >= 4 && _words(p.description).any((String w) => w.startsWith(t))) return 12;
+    return 0;
+  }
+
   void _performSearch(String query) {
-    if (query.isEmpty) {
+    final List<String> tokens = _words(query);
+    if (tokens.isEmpty) {
       setState(() {
         isSearching = false;
         searchResults = [];
+        _filterCat = 'All';
       });
       return;
     }
-
-    final String lowerQuery = query.toLowerCase();
-
+    final Map<String, MapEntry<Product, int>> best = <String, MapEntry<Product, int>>{};
+    for (final Product p in ProductManager().products) {
+      int total = 0;
+      bool all = true;
+      for (final String t in tokens) {
+        final int sc = _tokenScore(p, t);
+        if (sc == 0) { all = false; break; }
+        total += sc;
+      }
+      if (!all) continue;
+      if (p.isBestSeller) total += 3;
+      if (p.isOutOfStock) total -= 30;
+      final String key = p.name.trim().toLowerCase();
+      if (!best.containsKey(key) || best[key]!.value < total) best[key] = MapEntry<Product, int>(p, total);
+    }
+    final List<MapEntry<Product, int>> ranked = best.values.toList()
+      ..sort((MapEntry<Product, int> a, MapEntry<Product, int> b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.name.compareTo(b.key.name));
     setState(() {
       isSearching = true;
-      searchResults = ProductManager().products.where((product) {
-        final bool matchesName = product.name.toLowerCase().contains(lowerQuery);
-        final bool matchesCategory = product.category.toLowerCase().contains(lowerQuery);
-        final bool matchesDescription = product.description.toLowerCase().contains(lowerQuery);
-        final bool matchesIngredient = product.ingredients.any((i) {
-          final name = i['name'] ?? '';
-          final title = i['title'] ?? '';
-          return name.toLowerCase().contains(lowerQuery) || title.toLowerCase().contains(lowerQuery);
-        });
-        final bool matchesSpice = product.secretIngredient.name.toLowerCase().contains(lowerQuery);
-        
-        // Mood-based mappings
-        bool matchesMood = false;
-        if (lowerQuery.contains('spicy') || lowerQuery.contains('hot')) {
-          matchesMood = product.description.toLowerCase().contains('spicy') || 
-                        product.name.toLowerCase().contains('karam') ||
-                        product.name.toLowerCase().contains('chilli');
-        } else if (lowerQuery.contains('sweet')) {
-          matchesMood = product.description.toLowerCase().contains('sweet') || 
-                        product.name.toLowerCase().contains('bellam') ||
-                        product.name.toLowerCase().contains('jaggery');
-        } else if (lowerQuery.contains('andhra')) {
-          matchesMood = product.origin.toLowerCase().contains('andhra');
-        }
-
-        return matchesName || matchesCategory || matchesDescription || matchesIngredient || matchesSpice || matchesMood;
-      }).toList();
+      searchResults = ranked.map((MapEntry<Product, int> e) => e.key).toList();
+      if (_filterCat != 'All' && !searchResults.any((Product p) => p.category == _filterCat)) _filterCat = 'All';
     });
+  }
+
+  List<Product> get _visibleResults {
+    final List<Product> l = searchResults.where((Product p) => _filterCat == 'All' || p.category == _filterCat).toList();
+    if (_sort == 'low') l.sort((Product a, Product b) => _minPrice(a).compareTo(_minPrice(b)));
+    if (_sort == 'high') l.sort((Product a, Product b) => _minPrice(b).compareTo(_minPrice(a)));
+    if (_sort == 'az') l.sort((Product a, Product b) => a.name.compareTo(b.name));
+    return l;
+  }
+
+  Widget _resultsToolbar() {
+    final Map<String, int> cats = <String, int>{};
+    for (final Product p in searchResults) { cats[p.category] = (cats[p.category] ?? 0) + 1; }
+    const Map<String, String> sortLabel = <String, String>{'relevance': 'Relevance', 'low': 'Price: Low to High', 'high': 'Price: High to Low', 'az': 'Name: A to Z'};
+    Widget chip(String label, int n) {
+      final bool on = _filterCat == label;
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: ChoiceChip(
+          label: Text('$label ($n)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? Colors.white : const Color(0xFF18453B))),
+          selected: on,
+          showCheckmark: false,
+          selectedColor: const Color(0xFF18453B),
+          backgroundColor: Colors.white,
+          side: BorderSide(color: on ? const Color(0xFF18453B) : const Color(0x2218453B)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          onSelected: (_) => setState(() => _filterCat = label),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(15, 10, 15, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Text('${_visibleResults.length} result${_visibleResults.length == 1 ? '' : 's'} for "${_searchController.text.trim()}"',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF2A1410))),
+          ),
+          PopupMenuButton<String>(
+            initialValue: _sort,
+            onSelected: (String v) => setState(() => _sort = v),
+            itemBuilder: (_) => sortLabel.entries.map((MapEntry<String, String> e) => PopupMenuItem<String>(value: e.key, child: Text(e.value))).toList(),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x2218453B))),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.swap_vert_rounded, size: 16, color: Color(0xFF18453B)),
+                const SizedBox(width: 4),
+                Text(_sort == 'relevance' ? 'Sort' : sortLabel[_sort]!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF18453B))),
+              ]),
+            ),
+          ),
+        ]),
+        if (cats.length > 1) ...[
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              chip('All', searchResults.length),
+              ...cats.entries.map((MapEntry<String, int> e) => chip(e.key, e.value)),
+            ]),
+          ),
+        ],
+      ]),
+    );
   }
 
   @override
@@ -338,7 +440,7 @@ class _SearchPageState extends State<SearchPage> {
             for (final Product p in close)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: ClipRRect(borderRadius: BorderRadius.circular(10), child: SizedBox(width: 44, height: 44, child: _buildImage(p.image))),
+                leading: ClipRRect(borderRadius: BorderRadius.circular(10), child: SizedBox(width: 44, height: 44, child: _buildImage(p.image, p.name))),
                 title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                 subtitle: Text(p.category, style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 11, fontWeight: FontWeight.bold)),
                 trailing: const Icon(Icons.chevron_right_rounded),
@@ -367,11 +469,14 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(15),
-      itemCount: searchResults.length,
+    final List<Product> shown = _visibleResults;
+    return Column(children: [
+      _resultsToolbar(),
+      Expanded(child: ListView.builder(
+      padding: const EdgeInsets.fromLTRB(15, 8, 15, 15),
+      itemCount: shown.length,
       itemBuilder: (context, index) {
-        final product = searchResults[index];
+        final product = shown[index];
         return Container(
           margin: const EdgeInsets.only(bottom: 15),
           decoration: BoxDecoration(
@@ -385,7 +490,7 @@ class _SearchPageState extends State<SearchPage> {
               contentPadding: const EdgeInsets.all(10),
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: _buildImage(product.image),
+                child: _buildImage(product.image, product.name),
               ),
               title: Text(product.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
               subtitle: Text(product.category, style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 11, fontWeight: FontWeight.bold)),
@@ -396,35 +501,21 @@ class _SearchPageState extends State<SearchPage> {
               },
             ),
           ),
-        ).animate().fadeIn(delay: (index * 50).ms).slideX(begin: 0.1, end: 0);
+        ).animate().fadeIn(delay: (math.min(index, 8) * 40).ms).slideX(begin: 0.1, end: 0);
       },
-    );
+    )),
+    ]);
   }
-  Widget _buildImage(String path) {
-    if (path.isEmpty) {
-      return Container(width: 60, height: 60, color: Colors.grey.shade50, child: const Icon(Icons.image_not_supported_outlined, color: Colors.grey, size: 20));
+  // Same bowl photo as the home deal cards when we have one; otherwise the product photo
+  // (works for app pictures, full links and pictures stored on the admin server).
+  Widget _buildImage(String path, [String name = '']) {
+    final fallback = Container(width: 60, height: 60, color: Colors.grey.shade50, child: const Icon(Icons.image_not_supported_outlined, color: Colors.grey, size: 20));
+    final cut = name.isNotEmpty ? cutoutAsset(name) : null;
+    if (cut != null) {
+      return Container(color: const Color(0xFFFFF8EE), padding: const EdgeInsets.all(3), child: Image.asset(cut, width: 60, height: 60, fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback));
     }
-    if (path.startsWith('http')) {
-      return Image.network(
-        path, width: 60, height: 60, fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Container(
-          width: 60, height: 60, color: Colors.grey.shade50,
-          child: const Icon(Icons.broken_image_outlined, color: Colors.grey, size: 20),
-        ),
-      );
-    }
-    // Safety check for local assets
-    String assetPath = path;
-    if (!assetPath.startsWith('assets/')) {
-      assetPath = 'assets/images/$path';
-    }
-    return Image.asset(
-      assetPath, width: 60, height: 60, fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => Container(
-        width: 60, height: 60, color: Colors.grey.shade50,
-        child: const Icon(Icons.image_not_supported_outlined, color: Colors.grey, size: 20),
-      ),
-    );
+    if (path.trim().isEmpty) return fallback;
+    return buildSmartImage(path, width: 60, height: 60, fit: BoxFit.cover, errorWidget: fallback);
   }
 }
 
