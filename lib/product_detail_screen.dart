@@ -39,6 +39,7 @@ import 'product_extras.dart';
 import 'shop_catalog.dart';
 import 'new_look_images.dart';
 import 'widgets/delivery_check.dart';
+import 'widgets/reviews_letters_section.dart' show showWriteToAmmaSheet;
 
 const _red = Color(0xFF9E1424), _ink = Color(0xFF2A1A12), _muted = Color(0xFF8A7660), _bg = Color(0xFFFBF6EF);
 const _green = Color(0xFF1E7A46), _line = Color(0xFFEFE4D2), _faint = Color(0xFFA88B68);
@@ -212,7 +213,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final int spice = sc != null && sc['spice'] != null ? d(sc['spice']).round() : defaultSpice(p.name, kind);
     final double rating = rv.isNotEmpty
         ? rv.fold<double>(0, (double a, Review r) => a + r.rating) / rv.length
-        : (sc != null && d(sc['rating']) > 0 ? d(sc['rating']) : (p.rating > 0 ? p.rating : 4.8));
+        : 0.0; // no reviews yet → no rating shown (never a made-up number)
     final String photo = sc != null ? ShopCatalog.img(sc['image']) : productLookImage(p.name, p.image, category: p.category);
     final String desc = '${sc?['description'] ?? ''}'.trim().isNotEmpty ? '${sc!['description']}' : p.description;
     // admin's ingredients for this product, else the built-in list
@@ -263,7 +264,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         <String, dynamic>{'icon': kind == 'pickle' ? '☀️' : kind == 'podi' ? '🪨' : kind == 'snack' ? '🔥' : '🧈', 'label': 'Process', 'title': txt('process', info.process), 'text': txt('processText', info.processText)},
         <String, dynamic>{'icon': '🗓️', 'label': 'Shelf life', 'title': txt('shelfLife', info.shelfLife), 'text': txt('storage', info.storage)},
       ],
-      'artisan': <String, dynamic>{'name': stx('artisanName', 'Ambhujakshi Amma'), 'since': stx('artisanSince', 'Cooking since 1982'), 'quote': '${st['artisanQuote'] ?? ''}'.trim().isNotEmpty ? '${st['artisanQuote']}' : info.quote, 'photo': stx('artisanPhoto', 'assets/images/ing_amma.png')},
+      'artisan': <String, dynamic>{'name': stx('artisanName', 'Ambhujakshi Amma'), 'since': stx('artisanSince', 'Home-style cooking at our Deshmukhi kitchen'), 'quote': '${st['artisanQuote'] ?? ''}'.trim().isNotEmpty ? '${st['artisanQuote']}' : info.quote, 'photo': stx('artisanPhoto', 'assets/images/ing_amma.png')},
       'recipes': <dynamic>[],
       'ratingBars': bars.map((double b) => rv.isEmpty ? 0.0 : b / total).toList(),
       'reviews': rv
@@ -312,7 +313,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     ],
     "artisan": {
       "name": "Lakshmi Amma",
-      "since": "1982",
+      "since": "Home-style cooking at our Deshmukhi kitchen",
       "quote": "Made with the same love as I make for my family.",
       "photo": "assets/images/bellam_avakaya_sweet_jaggery_mango_pickle.jpg"
     },
@@ -403,7 +404,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           _LivingGallery(photos: _photos, videoUrl: p['videoUrl'] ?? '', onVideo: widget.onPlayVideo),
           if ((p['viewersToday'] ?? 0) > 0) ...[
             const SizedBox(height: 12),
-            _chip('👀 ${p['viewersToday']} royal guests viewed this today', const Color(0xFFFFF4DC), const Color(0xFF8A5A10)),
+            _chip('${p['viewersToday']} people viewed this today', const Color(0xFFFFF4DC), const Color(0xFF8A5A10)),
           ],
           const SizedBox(height: 10),
           Row(children: [_chip((p['categoryLabel'] ?? '').toString().toUpperCase(), const Color(0xFFE6F4EC), _green, small: true)]),
@@ -419,7 +420,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           if ((p['journey'] as List? ?? []).isNotEmpty) _card(label: 'BEHIND THE JAR', accent: const Color(0xFFF2A93B), child: _journey(p)),
           if (p['artisan'] != null) _card(label: 'MASTER ARTISAN', accent: const Color(0xFFC2185B), child: _artisan(p['artisan'])),
           if ((p['recipes'] as List? ?? []).isNotEmpty) _card(label: 'ROYAL RECIPES', accent: const Color(0xFF1E4F8F), child: _recipes(p)),
-          _card(label: 'REVIEWS (${p['reviewCount'] ?? 0})', trailing: _writeBtn(), child: _reviews(p)),
+          _card(label: (p['reviewCount'] ?? 0) == 0 ? 'REVIEWS' : 'REVIEWS (${p['reviewCount']})', trailing: _writeBtn(), child: _reviews(p)),
           if ((p['brandLine'] ?? '').toString().isNotEmpty) _brand(p),
         ]),
         Positioned(left: 0, right: 0, bottom: 0, child: _bar()),
@@ -453,14 +454,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         child: Text(t, style: GoogleFonts.poppins(fontSize: small ? 9 : 10.5, fontWeight: small ? FontWeight.w800 : FontWeight.w600, letterSpacing: small ? 1 : 0, color: fg)),
       );
 
+  // heat level: 5 small bars (no chilli emojis)
   Widget _chillies(int n, double s) => Row(mainAxisSize: MainAxisSize.min, children: [
-        for (int i = 0; i < 5; i++) Opacity(opacity: i < n ? 1 : .25, child: Text('🌶️', style: TextStyle(fontSize: s))),
+        for (int i = 0; i < 5; i++)
+          Container(width: s * 1.2, height: s * .45, margin: const EdgeInsets.only(right: 2),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: i < n ? const Color(0xFFE4572E) : const Color(0xFFEADCCB))),
       ]);
 
   Widget _meta(Map p) => Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
-        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: _green, borderRadius: BorderRadius.circular(8)),
-            child: Text('★ ${_d(p['rating']).toStringAsFixed(1)}', style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white))),
-        Text((p['reviewCount'] ?? 0) == 0 ? 'Be the first to review' : '${p['reviewCount']} reviews', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF7A5A44))),
+        if ((p['reviewCount'] ?? 0) > 0) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: _green, borderRadius: BorderRadius.circular(8)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.star_rounded, size: 13, color: Colors.white),
+              const SizedBox(width: 2),
+              Text(_d(p['rating']).toStringAsFixed(1), style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+            ])),
+        Text((p['reviewCount'] ?? 0) == 0 ? 'No reviews yet' : '${p['reviewCount']} reviews', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF7A5A44))),
         if ((p['soldText'] ?? '').toString().isNotEmpty) Text('· ${p['soldText']}', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF7A5A44))),
         if ((p['spice'] ?? 0) > 0) Row(mainAxisSize: MainAxisSize.min, children: [
           Text('· ', style: GoogleFonts.poppins(fontSize: 11, color: _muted)), _chillies(p['spice'], 11),
@@ -568,12 +576,29 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             Column(children: [
               Container(width: 54, height: 54, padding: const EdgeInsets.all(4),
                   decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Colors.white, Color(0xFFFBF0DE)])),
-                  child: buildSmartImage('${g['image'] ?? ''}', fit: BoxFit.contain, errorWidget: Center(child: Text('${g['emoji'] ?? '🌿'}', style: const TextStyle(fontSize: 24))))),
+                  child: buildSmartImage('${g['image'] ?? ''}', fit: BoxFit.contain, errorWidget: const Center(child: Icon(Icons.eco_outlined, size: 24, color: _green)))),
               const SizedBox(height: 4),
               Text(g['name'] ?? '', textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w600)),
             ]),
         ],
       );
+
+  /// Clean icons for "Behind the jar" (admin may still send emojis — they are mapped here).
+  static IconData _journeyIcon(String icon, String label) {
+    final String l = label.toLowerCase();
+    if (icon.contains('📍') || l.contains('origin')) return Icons.place_outlined;
+    if (icon.contains('☀') || icon.contains('🔥') || icon.contains('🪨') || icon.contains('🧈') || l.contains('process')) {
+      if (icon.contains('🔥')) return Icons.local_fire_department_outlined;
+      if (icon.contains('🪨')) return Icons.radio_button_checked_rounded;
+      if (icon.contains('🧈')) return Icons.water_drop_outlined;
+      return Icons.wb_sunny_outlined;
+    }
+    if (icon.contains('🗓') || icon.contains('📅') || l.contains('shelf')) return Icons.event_available_outlined;
+    return Icons.check_circle_outline_rounded;
+  }
+
+  static const _jIconColors = [Color(0xFF2F6B45), Color(0xFFC98A12), Color(0xFFB4233A), Color(0xFF2E5E8C), Color(0xFF6B3FA0)];
+  static Color _journeyColor(int i) => _jIconColors[i % _jIconColors.length];
 
   static const _jColors = [Color(0xFFE6F4EC), Color(0xFFFFF4DC), Color(0xFFFDE8EA), Color(0xFFE8F0FF), Color(0xFFF3E8FF)];
   Widget _journey(Map p) {
@@ -584,7 +609,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           Column(children: [
             Container(width: 36, height: 36, alignment: Alignment.center,
                 decoration: BoxDecoration(color: _jColors[i % _jColors.length], borderRadius: BorderRadius.circular(12)),
-                child: Text(js[i]['icon'] ?? '•', style: const TextStyle(fontSize: 16))),
+                child: Icon(_journeyIcon('${js[i]['icon'] ?? ''}', '${js[i]['label'] ?? ''}'), size: 19, color: _journeyColor(i))),
             if (i < js.length - 1) Expanded(child: CustomPaint(size: const Size(2, double.infinity), painter: _DashV())),
           ]),
           const SizedBox(width: 12),
@@ -632,21 +657,52 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ]),
       );
 
-  Widget _writeBtn() => GestureDetector(
-        onTap: () => widget.onWriteReview?.call(widget.productId),
-        child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: _red, width: 1.5)),
-            child: Text('✍ Write a review', style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w700, color: _red))),
+  // Opens the review form. (Before, nothing happened when no handler was passed in.)
+  void _openWriteReview() {
+    HapticFeedback.selectionClick();
+    if (widget.onWriteReview != null) {
+      widget.onWriteReview!.call(widget.productId);
+    } else {
+      showWriteToAmmaSheet(context, products: <String>['${_p?['name'] ?? widget.product?.name ?? ''}']);
+    }
+  }
+
+  Widget _writeBtn() => Semantics(
+        button: true,
+        child: GestureDetector(
+          onTap: _openWriteReview,
+          behavior: HitTestBehavior.opaque,
+          child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(20)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.edit_outlined, size: 14, color: Colors.white),
+                const SizedBox(width: 5),
+                Text('Write a review', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+              ])),
+        ),
       );
 
   Widget _reviews(Map p) {
     final dist = (p['ratingBars'] as List? ?? [0, 0, 0, 0, 0]).map((e) => _d(e)).toList(); // [5★,4★,3★,2★,1★] as 0..1
     final list = p['reviews'] as List? ?? [];
+    if ((p['reviewCount'] ?? 0) == 0 && list.isEmpty) {
+      // honest empty state: no made-up rating or bars
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Center(child: Column(children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [for (int i = 0; i < 5; i++) const Icon(Icons.star_outline_rounded, size: 24, color: Color(0xFFD9C7A6))]),
+          const SizedBox(height: 8),
+          Text('No reviews yet', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700, color: _ink)),
+          const SizedBox(height: 2),
+          Text('Tried it? Be the first to tell others how it tasted.', textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF5E4A3C))),
+        ])),
+      );
+    }
     return Column(children: [
       Row(children: [
         Column(children: [
           Text(_d(p['rating']).toStringAsFixed(1), style: GoogleFonts.rozhaOne(fontSize: 30, height: 1)),
-          Text('★★★★★', style: GoogleFonts.poppins(fontSize: 10, color: const Color(0xFFE39B1C))),
+          Row(mainAxisSize: MainAxisSize.min, children: [for (int i = 0; i < 5; i++) Icon(i < _d(p['rating']).round() ? Icons.star_rounded : Icons.star_outline_rounded, size: 12, color: const Color(0xFFE39B1C))]),
           Text((p['reviewCount'] ?? 0) == 0 ? 'Be the first to review' : '${p['reviewCount']} reviews', style: GoogleFonts.poppins(fontSize: 9.5, color: _muted)),
         ]),
         const SizedBox(width: 14),
@@ -672,7 +728,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               Row(children: [
                 Text(r['name'] ?? '', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(width: 4),
-                Text('★' * ((r['stars'] ?? 5) as int), style: const TextStyle(fontSize: 11, color: Color(0xFFE39B1C))),
+                Row(mainAxisSize: MainAxisSize.min, children: [for (int i = 0; i < ((r['stars'] ?? 5) as int); i++) const Icon(Icons.star_rounded, size: 12, color: Color(0xFFE39B1C))]),
                 const Spacer(),
                 Text(r['ago'] ?? '', style: GoogleFonts.poppins(fontSize: 9.5, color: _faint)),
               ]),
@@ -683,7 +739,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       GestureDetector(
         onTap: () => widget.onAllReviews?.call(widget.productId),
         child: Padding(padding: const EdgeInsets.only(top: 10),
-            child: Text('See all ${p['reviewCount'] ?? 0} reviews →', style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w700, color: _red))),
+            child: Text('See all ${p['reviewCount'] ?? 0} reviews', style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w700, color: _red))),
       ),
     ]);
   }
@@ -723,10 +779,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           onTap: _added ? widget.onCart : _add,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 300),
-            width: 52, height: 52, alignment: Alignment.center,
-            decoration: BoxDecoration(color: _added ? _green : Colors.white, borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _added ? _green : _red, width: 2)),
-            child: Icon(_added ? Icons.check_rounded : Icons.add_shopping_cart_rounded, color: _added ? Colors.white : _red, size: 22),
+            height: 52, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+            decoration: BoxDecoration(color: _added ? _green : Colors.white, borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _added ? _green : _red, width: 1.5)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(_added ? Icons.check_rounded : Icons.add_shopping_cart_rounded, color: _added ? Colors.white : _red, size: 20),
+              const SizedBox(width: 6),
+              Text(_added ? 'Added' : 'Add', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700, color: _added ? Colors.white : _red)),
+            ]),
           ),
         ),
         const SizedBox(width: 10),
@@ -734,9 +794,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           onTap: () { final v = _var; if (v != null) widget.onBuyNow?.call(widget.productId, v.id, _qty); },
           child: Container(
             height: 52, alignment: Alignment.center,
-            decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: _red.withOpacity(.9), blurRadius: 18, offset: const Offset(0, 10), spreadRadius: -10)]),
-            child: Text('⚡ Buy now', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+            decoration: BoxDecoration(color: _red, borderRadius: BorderRadius.circular(14)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text('Buy now', style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+              const SizedBox(width: 6),
+              const Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
+            ]),
           ),
         )),
       ]),

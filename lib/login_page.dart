@@ -17,7 +17,14 @@ class LoginPage extends StatelessWidget {
       logoAsset: 'assets/images/AMBHUJAKSHI  logo.png',
       onLoggedIn: (token, user) async {
         // remember who signed in (name, email) — used by profile, orders, addresses and notifications
-        await UserManager().setUser(name: '${user['name'] ?? ''}', email: '${user['email'] ?? ''}', token: token);
+        final String ph = '${user['phone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
+        await UserManager().setUser(
+          name: '${user['name'] ?? ''}',
+          email: '${user['email'] ?? ''}',
+          phone: ph.isEmpty ? null : (ph.length == 12 && ph.startsWith('91') ? ph.substring(2) : ph),
+          token: token,
+          uid: '${user['id'] ?? ''}',
+        );
         AddressBook().syncFromServer();
         WishlistManager().syncFromServer();
         AddressBook().ensureLoaded();

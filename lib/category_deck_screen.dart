@@ -341,33 +341,38 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
         builder: (_, a, child) => TweenAnimationBuilder<Color?>(
           tween: ColorTween(end: p?.c2 ?? const Color(0xFF2A0806)), duration: const Duration(milliseconds: 800),
           builder: (_, b, __) => DecoratedBox(
-            decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, -.4), radius: 1.2, colors: [a!, b!])),
+            decoration: const BoxDecoration(color: Color(0xFFFBF5EA)), // light page; maroon band on top
             child: child,
           ),
         ),
         child: _loading
             ? const Center(child: CircularProgressIndicator(color: _gold))
             : Padding(
-                padding: EdgeInsets.only(top: top + 12),
+                padding: EdgeInsets.zero,
                 child: Column(children: [
-                  _header(),
-                  const SizedBox(height: 10),
-                  _segment(),
-                  const SizedBox(height: 14),
+                  Container(
+                    color: _lMaroon,
+                    padding: EdgeInsets.only(top: top + 12, bottom: 14),
+                    child: Column(children: [
+                      _header(),
+                      const SizedBox(height: 12),
+                      _segment(),
+                    ]),
+                  ),
                   Expanded(child: _items.isEmpty
                       ? Center(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 32),
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
-                              const Text('🫙', style: TextStyle(fontSize: 44)),
+                              const Icon(Icons.inventory_2_outlined, size: 44, color: _lMuted),
                               const SizedBox(height: 10),
-                              Text('Amma is preparing new flavours here', textAlign: TextAlign.center, style: GoogleFonts.poppins(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                              Text('Amma is preparing new flavours here', textAlign: TextAlign.center, style: GoogleFonts.poppins(color: _lInk, fontSize: 15, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 6),
-                              Text('Check back soon, or explore our other favourites.', textAlign: TextAlign.center, style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12.5)),
+                              Text('Check back soon, or explore our other favourites.', textAlign: TextAlign.center, style: GoogleFonts.poppins(color: _lMuted, fontSize: 12.5)),
                               const SizedBox(height: 16),
                               OutlinedButton(
                                 onPressed: () => Navigator.of(context).maybePop(),
-                                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), shape: const StadiumBorder()),
+                                style: OutlinedButton.styleFrom(foregroundColor: _lMaroon, side: const BorderSide(color: _lMaroon), shape: const StadiumBorder()),
                                 child: const Text('Explore other categories'),
                               ),
                             ]),
@@ -412,7 +417,7 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
   Widget _segment() => Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
         padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: Colors.black.withOpacity(.25), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: Colors.black.withOpacity(.2), borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           for (final (i, label, icon) in [(0, 'Taste deck', Icons.style_outlined), (1, 'List view', Icons.view_list_rounded)])
             Expanded(child: GestureDetector(
@@ -420,7 +425,7 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(color: (_list ? 1 : 0) == i ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(11)),
+                decoration: BoxDecoration(color: (_list ? 1 : 0) == i ? const Color(0xFFFFF4E2) : Colors.transparent, borderRadius: BorderRadius.circular(11)),
                 alignment: Alignment.center,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(icon, size: 16, color: (_list ? 1 : 0) == i ? const Color(0xFF2A0806) : Colors.white),
@@ -438,7 +443,7 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
     final n = _items.length;
     return Column(key: const ValueKey('deck'), children: [
       Expanded(child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
         child: LayoutBuilder(builder: (_, c) => Stack(clipBehavior: Clip.none, children: [
           for (int k = math.min(2, n - 1); k >= 0; k--) _stackCard(k, c),
         ])),
@@ -448,12 +453,12 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
         for (int i = 0; i < n; i++)
           AnimatedContainer(duration: const Duration(milliseconds: 300), margin: const EdgeInsets.symmetric(horizontal: 2.5),
               width: i == _cur ? 18 : 6, height: 6,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: i == _cur ? Colors.white : Colors.white30)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: i == _cur ? _lMaroon : const Color(0xFFD9C7A6))),
       ]),
       const SizedBox(height: 12),
       _actions(),
       const SizedBox(height: 8),
-      Text('Swipe for the next one · Tap the card for details', style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w500, color: Colors.white.withOpacity(.85))),
+      Text('Swipe for the next one · Tap the card for details', style: GoogleFonts.poppins(fontSize: 12, color: _lMuted)),
       SizedBox(height: 12 + MediaQuery.of(context).padding.bottom),
     ]);
   }
@@ -498,80 +503,105 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
     }, child: Opacity(opacity: t > 0 ? 1 : 0, child: IgnorePointer(child: _card(p, c))));
   }
 
+  // White card: photo on cream at the top, details below (text never sits on the photo).
   Widget _card(DeckProduct p, BoxConstraints c) {
     final v = _v(p);
     final photo = p.photos.isEmpty ? p.thumb : p.photos[(_alt && p.photos.length > 1) ? 1 : 0];
+    final bool wished = _wish.contains(p.id);
     return Container(
       width: c.maxWidth, height: c.maxHeight,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(30),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(.8), blurRadius: 40, offset: const Offset(0, 30), spreadRadius: -20)]),
-      child: Stack(fit: StackFit.expand, children: [
-        if (_isCutout(photo))
-          DecoratedBox(
-            decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, -.25), radius: 1.05, colors: <Color>[Color.lerp(p.c1, Colors.white, .18)!, p.c1, p.c2], stops: const <double>[0, .45, 1])),
-            child: Align(
-              alignment: const Alignment(0, -.42),
-              child: FractionallySizedBox(widthFactor: .86, heightFactor: .6, child: _smartImage(photo, fit: BoxFit.contain)),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: _lLine)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: Stack(fit: StackFit.expand, children: [
+          const ColoredBox(color: Color(0xFFFBF1E0)),
+          if (_isCutout(photo))
+            Padding(padding: const EdgeInsets.fromLTRB(24, 30, 24, 8), child: _smartImage(photo, fit: BoxFit.contain))
+          else
+            AnimatedSwitcher(duration: const Duration(milliseconds: 600), child: _smartImage(photo, fit: BoxFit.cover, width: c.maxWidth, height: c.maxHeight)),
+          if (p.tag.isNotEmpty)
+            Positioned(left: 12, top: 12, child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _lLine)),
+              child: Text(_clean(p.tag).toUpperCase(), style: GoogleFonts.poppins(fontSize: 10.5, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: _lMaroon)),
+            )),
+          Positioned(right: 10, top: 10, child: GestureDetector(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => wished ? _wish.remove(p.id) : _wish.add(p.id));
+              widget.onWishlist?.call(p.id);
+            },
+            child: Container(
+              width: 38, height: 38,
+              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: _lLine)),
+              child: Icon(wished ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 19, color: const Color(0xFFC0392B)),
             ),
-          )
-        else
-          AnimatedSwitcher(duration: const Duration(milliseconds: 800),
-              child: _smartImage(photo, fit: BoxFit.cover, width: c.maxWidth, height: c.maxHeight)),
-        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [Color(0x59000000), Colors.transparent, Colors.transparent, Color(0xEB140400)], stops: [0, .25, .45, 1]))),
-        if (p.tag.isNotEmpty)
-          Positioned(left: 16, top: 16, child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: _gold, borderRadius: BorderRadius.circular(10)),
-            child: Text(_clean(p.tag).toUpperCase(), style: GoogleFonts.poppins(fontSize: 10.5, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: const Color(0xFF3B1F00))),
           )),
-        if (v != null)
-          Positioned(right: 18, bottom: 68, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(_rs(v.price), style: GoogleFonts.rozhaOne(fontSize: 30, color: _gold)),
-            if (v.mrp > v.price) Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(_rs(v.mrp), style: GoogleFonts.poppins(fontSize: 13, color: Colors.white.withOpacity(.8),
-                  decoration: TextDecoration.lineThrough, decorationColor: Colors.white.withOpacity(.8))),
-              const SizedBox(width: 6),
-              Text('${((v.mrp - v.price) / v.mrp * 100).round()}% off', style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF8BE0A0))),
+        ])),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.playfairDisplay(fontSize: 24, height: 1.1, fontWeight: FontWeight.w700, color: _lInk)),
+                const SizedBox(height: 3),
+                Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 12.5, height: 1.45, color: _lMuted)),
+              ])),
+              if (v != null) ...[
+                const SizedBox(width: 10),
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(_rs(v.price), style: GoogleFonts.poppins(fontSize: 21, fontWeight: FontWeight.w700, color: _lInk)),
+                  if (v.mrp > v.price) Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(_rs(v.mrp), style: GoogleFonts.poppins(fontSize: 11.5, color: const Color(0xFF9A8670), decoration: TextDecoration.lineThrough)),
+                    const SizedBox(width: 4),
+                    Text('${((v.mrp - v.price) / v.mrp * 100).round()}% off', style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w600, color: const Color(0xFF2F6B45))),
+                  ]),
+                ]),
+              ],
             ]),
-          ])),
-        Positioned(left: 18, right: 18, bottom: 18, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(p.name, style: GoogleFonts.rozhaOne(fontSize: 34, height: 1, color: Colors.white)),
-          Padding(padding: const EdgeInsets.only(right: 90),
-              child: Text(p.description, maxLines: 2, style: GoogleFonts.kalam(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white.withOpacity(.9)))),
-          const SizedBox(height: 8),
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            _chillies(p.spice, 16, dark: true),
-            if (p.cureNote.isNotEmpty) ...[
-              const SizedBox(width: 10),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white38)),
+            const SizedBox(height: 10),
+            Row(children: [
+              for (int k = 0; k < 5; k++)
+                Container(width: 10, height: 4, margin: const EdgeInsets.only(right: 2),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), color: k < p.spice ? const Color(0xFFE4572E) : const Color(0xFFEADCCB))),
+              const SizedBox(width: 5),
+              Text(_heatWords[p.spice.clamp(0, 5)], style: GoogleFonts.poppins(fontSize: 12, color: _lMuted)),
+              if (p.cureNote.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Flexible(child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(color: const Color(0xFFFDF1D8), borderRadius: BorderRadius.circular(20)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(p.cureNote.toLowerCase().contains('sun') ? Icons.wb_sunny_outlined : Icons.verified_outlined, size: 14, color: _gold),
-                    const SizedBox(width: 5),
-                    Text(_clean(p.cureNote), style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white)),
-                  ])),
+                    Icon(p.cureNote.toLowerCase().contains('sun') ? Icons.wb_sunny_outlined : Icons.verified_outlined, size: 13, color: const Color(0xFF8A5A10)),
+                    const SizedBox(width: 4),
+                    Flexible(child: Text(_clean(p.cureNote), maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w500, color: const Color(0xFF8A5A10)))),
+                  ]),
+                )),
+              ],
+            ]),
+            if (p.variants.length > 1) ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                for (int i = 0; i < p.variants.length && i < 3; i++)
+                  Expanded(child: GestureDetector(
+                    onTap: () => setState(() { _variant[p.id] = i; _qty[p.id] = 0; }),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: EdgeInsets.only(right: i < math.min(p.variants.length, 3) - 1 ? 8 : 0),
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: (_variant[p.id] ?? 0) == i ? _lMaroon : Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: (_variant[p.id] ?? 0) == i ? _lMaroon : const Color(0xFFD9C7A6)),
+                      ),
+                      child: Text(p.variants[i].label, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: (_variant[p.id] ?? 0) == i ? Colors.white : _lInk)),
+                    ),
+                  )),
+              ]),
             ],
           ]),
-          const SizedBox(height: 12),
-          Row(children: [
-            for (int i = 0; i < p.variants.length; i++)
-              GestureDetector(
-                onTap: () => setState(() { _variant[p.id] = i; _qty[p.id] = 0; }),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  margin: const EdgeInsets.only(right: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
-                      color: (_variant[p.id] ?? 0) == i ? Colors.white : Colors.white.withOpacity(.14),
-                      border: Border.all(color: Colors.white54)),
-                  child: Text(p.variants[i].label, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w700,
-                      color: (_variant[p.id] ?? 0) == i ? const Color(0xFF2A0806) : Colors.white)),
-                ),
-              ),
-          ]),
-        ])),
+        ),
       ]),
     );
   }
@@ -595,97 +625,149 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
       );
 
   Widget _actions() {
-    final p = _p, q = _qty[p.id] ?? 0, wished = _wish.contains(p.id);
-    const ink = Color(0xFF2A0806);
-    return Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _round(const Icon(Icons.chevron_left_rounded, color: ink, size: 26), () => _move(-1), label: 'Prev'),
-      const SizedBox(width: 12),
-      _round(const Icon(Icons.undo_rounded, color: ink, size: 20), () => _move(-1), label: 'Undo'), // ↶ back to the previous pickle
-      const SizedBox(width: 12),
-      AnimatedContainer(
-        duration: const Duration(milliseconds: 350), curve: Curves.easeOutBack,
-        width: q > 0 ? 124 : 112, height: 56,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          gradient: q > 0 ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_gold, Color(0xFFE9A23B)]),
-          color: q > 0 ? const Color(0xFF1E7A46) : null,
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(.6), blurRadius: 20, offset: const Offset(0, 12), spreadRadius: -8)],
-        ),
-        child: q == 0
-            ? GestureDetector(onTap: () => _setQty(p, 1), behavior: HitTestBehavior.opaque,
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Icon(Icons.add_shopping_cart_rounded, size: 19, color: Color(0xFF3B1F00)),
-                  const SizedBox(width: 6),
-                  Text('Add', style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF3B1F00))),
-                ]))
-            : Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                GestureDetector(onTap: () => _setQty(p, q - 1), child: const Icon(Icons.remove_rounded, color: Colors.white)),
-                Text('$q', style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
-                GestureDetector(onTap: () => _setQty(p, q + 1), child: const Icon(Icons.add_rounded, color: Colors.white)),
-              ]),
-      ),
-      const SizedBox(width: 12),
-      _round(Icon(wished ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: const Color(0xFFE8486B), size: 20), () {
-        HapticFeedback.selectionClick();
-        setState(() => wished ? _wish.remove(p.id) : _wish.add(p.id));
-        widget.onWishlist?.call(p.id);
-      }, label: wished ? 'Saved' : 'Save'),
-      const SizedBox(width: 12),
-      _round(const Icon(Icons.chevron_right_rounded, color: ink, size: 26), () => _move(1), label: 'Next'),
-    ]);
+    final p = _p, q = _qty[p.id] ?? 0;
+    Widget circle(IconData ic, VoidCallback onTap, String label) => Semantics(
+          button: true, label: label,
+          child: GestureDetector(
+            onTap: () { HapticFeedback.selectionClick(); onTap(); },
+            child: Container(width: 50, height: 50,
+                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFD9C7A6))),
+                child: Icon(ic, size: 24, color: _lInk)),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(children: [
+        circle(Icons.chevron_left_rounded, () => _move(-1), 'Previous'),
+        const SizedBox(width: 10),
+        Expanded(child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: q == 0
+              ? GestureDetector(
+                  key: const ValueKey('add'),
+                  onTap: () => _setQty(p, 1),
+                  child: Container(
+                    height: 50, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: _lMaroon, borderRadius: BorderRadius.circular(14)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.add_shopping_cart_rounded, size: 20, color: Colors.white),
+                      const SizedBox(width: 8),
+                      Text('Add to cart', style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white)),
+                    ]),
+                  ),
+                )
+              : Container(
+                  key: const ValueKey('qty'),
+                  height: 50,
+                  decoration: BoxDecoration(color: const Color(0xFF2F6B45), borderRadius: BorderRadius.circular(14)),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                    GestureDetector(onTap: () => _setQty(p, q - 1), behavior: HitTestBehavior.opaque,
+                        child: const Padding(padding: EdgeInsets.all(10), child: Icon(Icons.remove_rounded, color: Colors.white))),
+                    Text('$q in cart', style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white)),
+                    GestureDetector(onTap: () => _setQty(p, q + 1), behavior: HitTestBehavior.opaque,
+                        child: const Padding(padding: EdgeInsets.all(10), child: Icon(Icons.add_rounded, color: Colors.white))),
+                  ]),
+                ),
+        )),
+        const SizedBox(width: 10),
+        circle(Icons.chevron_right_rounded, () => _move(1), 'Next'),
+      ]),
+    );
   }
 
   // ───────────── list ─────────────
-  Widget _listView() => ListView.builder(
+  // ── list view: light cream panel, white cards, one clear action per product ──
+  static const Color _lInk = Color(0xFF2B1A10);
+  static const Color _lMuted = Color(0xFF6B5545);
+  static const Color _lMaroon = Color(0xFF7A1424);
+  static const Color _lLine = Color(0xFFEADCC4);
+
+  Widget _listView() => Container(
         key: const ValueKey('list'),
-        padding: EdgeInsets.fromLTRB(14, 4, 14, 24 + MediaQuery.of(context).padding.bottom),
-        itemCount: _items.length,
-        itemBuilder: (_, i) {
-          final p = _items[i], v = _v(p), q = _qty[p.id] ?? 0;
-          return TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1), duration: Duration(milliseconds: 450 + i * 120), curve: Curves.easeOutBack,
-            builder: (_, t, child) => Opacity(opacity: t.clamp(0, 1), child: Transform.translate(offset: Offset(0, 20 * (1 - t)), child: child)),
-            child: GestureDetector(
-              onTap: () => _open(p),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(.1), borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(.15))),
-                child: Row(children: [
-                  ClipRRect(borderRadius: BorderRadius.circular(16),
-                      child: Builder(builder: (_) { final String t = p.thumb.isNotEmpty ? p.thumb : (p.photos.isEmpty ? '' : p.photos.first); return _isCutout(t) ? Container(width: 92, height: 92, padding: const EdgeInsets.all(6), decoration: BoxDecoration(gradient: RadialGradient(colors: <Color>[p.c1, p.c2])), child: _smartImage(t, fit: BoxFit.contain)) : _smartImage(t, width: 92, height: 92, fit: BoxFit.cover); })),
-                  const SizedBox(width: 12),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(p.name, style: GoogleFonts.rozhaOne(fontSize: 19, height: 1, color: Colors.white)),
-                    Text(p.description, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.kalam(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white70)),
-                    const SizedBox(height: 4),
-                    Row(children: [
-                      _chillies(p.spice, 12, dark: true),
-                      const SizedBox(width: 6),
-                    ]),
-                    const SizedBox(height: 6),
-                    Row(children: [
-                      if (v != null) Text(_rs(v.price), style: GoogleFonts.rozhaOne(fontSize: 18, color: _gold)),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: () => _setQty(p, q > 0 ? q : 1),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(color: q > 0 ? const Color(0xFF1E7A46) : _gold, borderRadius: BorderRadius.circular(10)),
-                          child: Text(q > 0 ? 'Added' : 'Add', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w800,
-                              color: q > 0 ? Colors.white : const Color(0xFF3B1F00))),
-                        ),
+        decoration: const BoxDecoration(color: Color(0xFFFBF5EA), borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        child: ListView.builder(
+          padding: EdgeInsets.fromLTRB(14, 14, 14, 24 + MediaQuery.of(context).padding.bottom),
+          itemCount: _items.length,
+          itemBuilder: (_, i) {
+            final p = _items[i], v = _v(p), q = _qty[p.id] ?? 0;
+            final String t = p.thumb.isNotEmpty ? p.thumb : (p.photos.isEmpty ? '' : p.photos.first);
+            return TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1), duration: Duration(milliseconds: 350 + i * 80), curve: Curves.easeOut,
+              builder: (_, tt, child) => Opacity(opacity: tt.clamp(0, 1), child: Transform.translate(offset: Offset(0, 14 * (1 - tt)), child: child)),
+              child: GestureDetector(
+                onTap: () => _open(p),
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: q > 0 ? const Color(0xFF2F6B45) : _lLine, width: q > 0 ? 1.5 : 1)),
+                  child: IntrinsicHeight(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Container(
+                        width: 92, height: 92,
+                        decoration: BoxDecoration(color: const Color(0xFFFBF1E0), borderRadius: BorderRadius.circular(12)),
+                        clipBehavior: Clip.antiAlias,
+                        padding: _isCutout(t) ? const EdgeInsets.all(6) : EdgeInsets.zero,
+                        child: _isCutout(t) ? _smartImage(t, fit: BoxFit.contain) : _smartImage(t, width: 92, height: 92, fit: BoxFit.cover),
                       ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 15.5, fontWeight: FontWeight.w600, color: _lInk)),
+                        const SizedBox(height: 2),
+                        Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 12.5, height: 1.4, color: _lMuted)),
+                        const SizedBox(height: 6),
+                        Row(children: [
+                          for (int k = 0; k < 5; k++)
+                            Container(width: 10, height: 4, margin: const EdgeInsets.only(right: 2),
+                                decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), color: k < p.spice ? const Color(0xFFE4572E) : const Color(0xFFEADCCB))),
+                          const SizedBox(width: 5),
+                          Text(_heatWords[p.spice.clamp(0, 5)], style: GoogleFonts.poppins(fontSize: 11.5, color: _lMuted)),
+                        ]),
+                        const Spacer(),
+                        const SizedBox(height: 6),
+                        Row(children: [
+                          if (v != null) Text(_rs(v.price), style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w700, color: _lInk)),
+                          if (v != null && v.mrp > v.price) ...[
+                            const SizedBox(width: 6),
+                            Text(_rs(v.mrp), style: GoogleFonts.poppins(fontSize: 11.5, color: const Color(0xFF9A8670), decoration: TextDecoration.lineThrough)),
+                          ],
+                          const Spacer(),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            child: q == 0
+                                ? GestureDetector(
+                                    key: const ValueKey('add'),
+                                    onTap: () => _setQty(p, 1),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      decoration: BoxDecoration(color: _lMaroon, borderRadius: BorderRadius.circular(10)),
+                                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                        const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+                                        const SizedBox(width: 4),
+                                        Text('Add', style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                                      ]),
+                                    ),
+                                  )
+                                : Container(
+                                    key: const ValueKey('qty'),
+                                    decoration: BoxDecoration(color: const Color(0xFFE6F2E8), borderRadius: BorderRadius.circular(10)),
+                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                      GestureDetector(onTap: () => _setQty(p, q - 1), behavior: HitTestBehavior.opaque,
+                                          child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.remove_rounded, size: 16, color: Color(0xFF2F6B45)))),
+                                      Text('$q', style: GoogleFonts.poppins(fontSize: 13.5, fontWeight: FontWeight.w700, color: const Color(0xFF2F6B45))),
+                                      GestureDetector(onTap: () => _setQty(p, q + 1), behavior: HitTestBehavior.opaque,
+                                          child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.add_rounded, size: 16, color: Color(0xFF2F6B45)))),
+                                    ]),
+                                  ),
+                          ),
+                        ]),
+                      ])),
                     ]),
-                  ])),
-                ]),
+                  ),
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       );
 
   // Heat meter: 5 bars + a word, readable on dark cards (replaces the chilli emojis).

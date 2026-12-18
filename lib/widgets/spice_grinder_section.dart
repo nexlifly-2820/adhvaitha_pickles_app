@@ -111,7 +111,7 @@ class SpiceData {
     this.title = 'Fresh ground',
     this.titleAccent = 'spices',
     this.subtitle = 'Pounded in stone, the way Ammamma did.',
-    this.cardTag = '🪨 STONE-GROUND TODAY',
+    this.cardTag = 'STONE-GROUND TODAY',
     this.products = const [],
   });
 
@@ -123,7 +123,7 @@ class SpiceData {
       title: s['title'] ?? 'Fresh ground',
       titleAccent: s['titleAccent'] ?? 'spices',
       subtitle: s['subtitle'] ?? 'Pounded in stone, the way Ammamma did.',
-      cardTag: s['cardTag'] ?? '🪨 STONE-GROUND TODAY',
+      cardTag: s['cardTag'] ?? 'STONE-GROUND TODAY',
       products: ((j['products'] ?? []) as List)
           .map((e) => SpProduct.fromJson(e))
           .toList(),
@@ -373,10 +373,12 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '✦ ${d.kicker}',
+                    d.kicker,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
-                      fontSize: 9.5,
-                      letterSpacing: 3,
+                      fontSize: 10.5,
+                      letterSpacing: 1.8,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFFFFF3D6),
                     ),
@@ -403,7 +405,7 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                     Text(
                       d.subtitle,
                       style: GoogleFonts.poppins(
-                          fontSize: 10.5, color: const Color(0xE6FFE9D6)),
+                          fontSize: 12.5, height: 1.45, color: const Color(0xF2FFEEDD)),
                     ),
                 ],
               ),
@@ -428,14 +430,11 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                   color: const Color(0xFFFFF3D6),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text(
-                  'View all →',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF2B1D17),
-                  ),
-                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('View all', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF2B1D17))),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.arrow_forward_rounded, size: 15, color: Color(0xFF2B1D17)),
+                ]),
               ),
             ),
           ],
@@ -896,13 +895,12 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                           decoration: BoxDecoration(
                               color: Colors.black.withOpacity(.3),
                               borderRadius: BorderRadius.circular(12)),
-                          child: Text(
-                            '${'🌶' * p.heat} ${['Mild', 'Medium', 'Hot'][p.heat - 1]}',
-                            style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white),
-                          ),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.local_fire_department_outlined, size: 14, color: Color(0xFFFFB08A)),
+                            const SizedBox(width: 4),
+                            Text('${['Mild', 'Medium', 'Hot'][p.heat - 1]} heat',
+                                style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                          ]),
                         ),
                       ),
                     ],
@@ -942,7 +940,7 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
       'ADDING WHOLE SPICES',
       'POUNDING IN STONE',
       'GRINDING FINE',
-      'FRESHLY GROUND ✓'
+      'FRESHLY GROUND'
     ];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1020,7 +1018,7 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                       Text(
                         p.tagline,
                         style: GoogleFonts.poppins(
-                            fontSize: 10.5, color: const Color(0xFF8A7660)),
+                            fontSize: 12.5, color: const Color(0xFF6B5545)),
                       ),
                       if (d.cardTag.isNotEmpty)
                         Container(
@@ -1030,14 +1028,18 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                           decoration: BoxDecoration(
                               color: const Color(0xFFE6F4E8),
                               borderRadius: BorderRadius.circular(8)),
-                          child: Text(
-                            d.cardTag,
-                            style: GoogleFonts.poppins(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: .6,
-                                color: const Color(0xFF2E7D32)),
-                          ),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.check_circle_outline_rounded, size: 13, color: Color(0xFF2E7D32)),
+                            const SizedBox(width: 4),
+                            Text(
+                              _noEmoji(d.cardTag),
+                              style: GoogleFonts.poppins(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: .4,
+                                  color: const Color(0xFF2E7D32)),
+                            ),
+                          ]),
                         ),
                     ],
                   ),
@@ -1110,23 +1112,24 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                   children: [
                     for (final c in p.chips)
                       Container(
-                        padding: const EdgeInsets.fromLTRB(5, 3, 8, 3),
+                        padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
                         decoration: BoxDecoration(
-                            color: const Color(0xFFF5ECE1),
-                            borderRadius: BorderRadius.circular(9)),
+                            color: Colors.white,
+                            border: Border.all(color: const Color(0xFFE5D6BD)),
+                            borderRadius: BorderRadius.circular(20)),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (c.value.isNotEmpty)
-                              SizedBox(
-                                  width: 15,
-                                  height: 15,
-                                  child: _buildImg(c.value)),
-                            const SizedBox(width: 4),
+                            // photo if the admin gave one, else a clean icon (no emoji)
+                            SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: _isPicture(c.value) ? _buildImg(c.value) : Icon(_ingIcon(c.key), size: 15, color: _ingColor(c.key))),
+                            const SizedBox(width: 5),
                             Text(
                               c.key,
                               style: GoogleFonts.poppins(
-                                  fontSize: 9.5,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
                                   color: const Color(0xFF6B4A30)),
                             ),
@@ -1139,15 +1142,16 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
             if (v != null)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Row(
+                child: Column(children: [
+                Row(
                   children: [
                     for (var k = 0; k < p.variants.length && k < 3; k++)
-                      GestureDetector(
+                      Expanded(child: GestureDetector(
                         onTap: () => setState(() => _variant[p.id] = k),
                         child: Container(
-                          margin: const EdgeInsets.only(right: 4),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 5),
+                          margin: EdgeInsets.only(right: k < math.min(p.variants.length, 3) - 1 ? 6 : 0),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(9),
                             color: k == vi
@@ -1157,7 +1161,7 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                           child: Text(
                             p.variants[k].label,
                             style: GoogleFonts.poppins(
-                              fontSize: 10,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                               color: !p.variants[k].inStock
                                   ? Colors.black26
@@ -1167,10 +1171,14 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                             ),
                           ),
                         ),
-                      ),
-                    const Spacer(),
+                      )),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
                     Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           '₹${v.price}',
@@ -1190,7 +1198,7 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                           ),
                       ],
                     ),
-                    const SizedBox(width: 8),
+                    const Spacer(),
                     GestureDetector(
                       onTap: !v.inStock
                           ? null
@@ -1220,7 +1228,7 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 300),
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
+                            horizontal: 22, vertical: 11),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(13),
                           color: !v.inStock
@@ -1233,17 +1241,18 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
                           !v.inStock
                               ? 'Notify me'
                               : added
-                                  ? '✓ Added'
-                                  : '+ ADD',
+                                  ? 'Added'
+                                  : '+ Add',
                           style: GoogleFonts.poppins(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
                               color: Colors.white),
                         ),
                       ),
                     ),
                   ],
                 ),
+                ]),
               ),
           ],
         ),
@@ -1337,7 +1346,7 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
     title: 'Fresh ground',
     titleAccent: 'spices',
     subtitle: 'Pounded in stone, the way Ammamma did.',
-    cardTag: '🪨 STONE-GROUND TODAY',
+    cardTag: 'STONE-GROUND TODAY',
     products: [
       SpProduct(
         id: 'p1',
@@ -1861,7 +1870,7 @@ class _SpiceAllPageState extends State<SpiceAllPage> {
               Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.fraunces(fontSize: 15.5, fontWeight: FontWeight.w600, color: Colors.white)),
               const SizedBox(height: 2),
               Text(
-                '${p.heat > 0 ? '🌶' * p.heat.clamp(1, 3) + '  ' : ''}${p.tagline}',
+                '${p.tagline}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(fontSize: 10, color: const Color(0xE6FFE9D6)),
@@ -1890,4 +1899,24 @@ class _SpiceAllPageState extends State<SpiceAllPage> {
       ),
     );
   }
+}
+
+
+// ── helpers: clean icons instead of emojis ──
+String _noEmoji(String t) => t.replaceAll(RegExp(r'[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]', unicode: true), '').trim();
+bool _isPicture(String v) => v.startsWith('http') || v.startsWith('assets/') || v.startsWith('/');
+IconData _ingIcon(String name) {
+  final String n = name.toLowerCase();
+  if (n.contains('leaf') || n.contains('leaves') || n.contains('coriander') || n.contains('moringa') || n.contains('curry')) return Icons.eco_outlined;
+  if (n.contains('chilli') || n.contains('chili') || n.contains('pepper')) return Icons.local_fire_department_outlined;
+  if (n.contains('garlic') || n.contains('ginger') || n.contains('onion')) return Icons.spa_outlined;
+  if (n.contains('salt')) return Icons.grain_rounded;
+  if (n.contains('oil') || n.contains('ghee')) return Icons.water_drop_outlined;
+  return Icons.grain_rounded; // dals, seeds, spices
+}
+Color _ingColor(String name) {
+  final String n = name.toLowerCase();
+  if (n.contains('chilli') || n.contains('chili') || n.contains('pepper')) return const Color(0xFFC0392B);
+  if (n.contains('leaf') || n.contains('leaves') || n.contains('coriander') || n.contains('moringa') || n.contains('curry')) return const Color(0xFF3B7A2E);
+  return const Color(0xFFA8792A);
 }

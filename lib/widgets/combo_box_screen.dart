@@ -235,11 +235,11 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
     final int n = _count;
     final double pct = _s.percentFor(n);
     if (n == _s.jars) {
-      _showToast('Box full! ${comboPct(pct)} off 🎉');
+      _showToast('Box full! ${comboPct(pct)} off');
       Future<void>.delayed(const Duration(milliseconds: 500), _seal);
     } else if (pct > 0 && pct != _s.percentFor(n - 1)) {
       final int nextJars = _s.tiers.firstWhere((ComboTier t) => t.jars > n, orElse: () => ComboTier(0, 0)).jars;
-      _showToast(nextJars > 0 ? '🎉 ${comboPct(pct)} off unlocked — add ${nextJars - n} more for ${comboPct(_s.percentFor(nextJars))}' : '🎉 ${comboPct(pct)} off unlocked');
+      _showToast(nextJars > 0 ? '${comboPct(pct)} off unlocked — add ${nextJars - n} more for ${comboPct(_s.percentFor(nextJars))}' : '${comboPct(pct)} off unlocked');
     }
   }
 
@@ -261,7 +261,7 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
     await _bow.animateTo(1, duration: const Duration(milliseconds: 450), curve: const _BackOut());
     if (!mounted) return;
     _burst.forward(from: 0);
-    _showToast('Box packed! You save ${comboRs(_totals()[2])} 🎁');
+    _showToast('Box packed! You save ${comboRs(_totals()[2])}');
   }
 
   Future<void> _edit() async {
@@ -346,7 +346,7 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
         chefNote: kComboNote + jsonEncode(spec),
       );
       HapticFeedback.mediumImpact();
-      _showToast(widget.replaceNote != null ? 'Box updated 🎁' : 'Box added to cart 🎁');
+      _showToast(widget.replaceNote != null ? 'Box updated' : 'Box added to cart');
       await Future<void>.delayed(const Duration(milliseconds: 700));
       if (!mounted) return;
       if (widget.onAdded != null) {
@@ -469,21 +469,22 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
 
   Widget _hero() {
     final double w = MediaQuery.of(context).size.width - 24;
-    final double h = w * 244 / 366;
+    // compact stage: leaves most of the screen for the products
+    final double h = math.min(w * 244 / 366, math.max(130.0, MediaQuery.of(context).size.height * 0.2));
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12),
       width: w,
       height: h,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), boxShadow: const <BoxShadow>[BoxShadow(color: Color(0x665B2EFF), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -18)]),
+      decoration: BoxDecoration(color: _maroon, borderRadius: BorderRadius.circular(20)),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         child: FittedBox(
-          fit: BoxFit.fill,
+          fit: BoxFit.contain,
           child: SizedBox(
             width: 366,
             height: 244,
             child: Stack(clipBehavior: Clip.none, children: <Widget>[
-              Positioned.fill(child: AnimatedBuilder(animation: _bg, builder: (BuildContext c, Widget? ch) => CustomPaint(painter: _StagePainter(_bg.value)))),
+              const Positioned.fill(child: ColoredBox(color: _maroon)), // flat brand colour (no neon gradient)
               Positioned(
                 left: 183 - 160,
                 top: 198,
@@ -492,8 +493,7 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
                 child: Container(
                   decoration: const BoxDecoration(
                     borderRadius: BorderRadius.all(Radius.elliptical(150, 17)),
-                    color: Color(0xEBFFFFFF),
-                    boxShadow: <BoxShadow>[BoxShadow(color: Color(0x40FFFFFF), spreadRadius: 6), BoxShadow(color: Color(0x663C0050), blurRadius: 20, offset: Offset(0, 12))],
+                    color: Color(0x33FFF4E2),
                   ),
                 ),
               ),
@@ -529,7 +529,7 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(color: const Color(0xEBFFFFFF), borderRadius: BorderRadius.circular(14)),
-                      child: Text('✎ Edit box', style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w700, color: const Color(0xFF5B2EFF))),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[const Icon(Icons.edit_outlined, size: 14, color: _maroon), const SizedBox(width: 5), Text('Edit box', style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w700, color: _maroon))]),
                     ),
                   ),
                 ),
@@ -616,40 +616,33 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
 
   Widget _steps() {
     final int n = _count;
-    final double pct = _s.percentFor(n);
-    final int first = _s.tiers.isEmpty ? 2 : _s.tiers.first.jars;
-    final String msg = n < first ? 'add $first to start saving' : (n < _s.jars ? '${comboPct(pct)} off unlocked' : 'max saving unlocked 🎉');
+    // one compact row: "2 jars · 10% off" — the step you have reached turns green
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: Column(children: <Widget>[
-        Row(children: <Widget>[
-          Text('$n of ${_s.jars} jars', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: _ink)),
-          Flexible(child: Text(' · $msg', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: _green))),
-        ]),
-        const SizedBox(height: 8),
-        Row(children: <Widget>[
-          for (int i = 0; i < _s.tiers.length && i < 4; i++) ...<Widget>[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 320),
-                curve: Curves.easeOutBack,
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                transform: Matrix4.translationValues(0, n >= _s.tiers[i].jars ? -2 : 0, 0),
-                decoration: BoxDecoration(
-                  color: n >= _s.tiers[i].jars ? _maroon : Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: n >= _s.tiers[i].jars ? _maroon : _line),
-                  boxShadow: n >= _s.tiers[i].jars ? const <BoxShadow>[BoxShadow(color: Color(0x997A1426), blurRadius: 12, offset: Offset(0, 6), spreadRadius: -6)] : null,
-                ),
-                child: Column(children: <Widget>[
-                  Text(comboPct(_s.tiers[i].percent), style: GoogleFonts.playfairDisplay(fontSize: 15, fontWeight: FontWeight.w700, color: n >= _s.tiers[i].jars ? Colors.white : const Color(0xFFA8968A))),
-                  Text('${_s.tiers[i].jars} JARS', style: GoogleFonts.poppins(fontSize: 8.5, fontWeight: FontWeight.w700, color: n >= _s.tiers[i].jars ? const Color(0xFFF3D9B0) : const Color(0xFFA8968A))),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(children: <Widget>[
+        for (int i = 0; i < _s.tiers.length && i < 4; i++) ...<Widget>[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: n >= _s.tiers[i].jars ? const Color(0xFFE6F2E8) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: n >= _s.tiers[i].jars ? _green : _line),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                  if (n >= _s.tiers[i].jars) ...<Widget>[const Icon(Icons.check_rounded, size: 13, color: _green), const SizedBox(width: 3)],
+                  Text('${_s.tiers[i].jars} jars · ${comboPct(_s.tiers[i].percent)} off',
+                      style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w600, color: n >= _s.tiers[i].jars ? _green : const Color(0xFF5A4636))),
                 ]),
               ),
             ),
-          ],
-        ]),
+          ),
+        ],
       ]),
     );
   }
@@ -713,11 +706,17 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
                   onTap: () => setState(() => _cat = c),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: _cat == c ? _maroon : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: _cat == c ? _maroon : _line)),
-                    child: Text(c == 'All' ? 'All ${_data!.products.length}' : '${_catIcon(c)}$c',
-                        style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w600, color: _cat == c ? Colors.white : const Color(0xFF5A4636))),
+                    decoration: BoxDecoration(color: _cat == c ? _maroon : Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _cat == c ? _maroon : _line)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                      if (c != 'All') ...<Widget>[
+                        Icon(_catIcon(c), size: 15, color: _cat == c ? Colors.white : _catColor(c)),
+                        const SizedBox(width: 5),
+                      ],
+                      Text(c == 'All' ? 'All ${_data!.products.length}' : c,
+                          style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w600, color: _cat == c ? Colors.white : const Color(0xFF3A2A1E))),
+                    ]),
                   ),
                 ),
               ],
@@ -733,8 +732,8 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
     }).toList();
 
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisExtent: 186, crossAxisSpacing: 8, mainAxisSpacing: 8),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisExtent: 222, crossAxisSpacing: 10, mainAxisSpacing: 10),
       itemCount: list.length,
       itemBuilder: (BuildContext c, int i) => _card(list[i]),
     );
@@ -753,27 +752,34 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: picked ? _green : _line, width: picked ? 1.6 : 1),
-          boxShadow: const <BoxShadow>[BoxShadow(color: Color(0x22603010), blurRadius: 8, offset: Offset(0, 3), spreadRadius: -4)],
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: picked ? _green : _line, width: picked ? 2 : 1),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-            Container(
-              height: 72,
-              width: double.infinity,
-              decoration: BoxDecoration(color: const Color(0xFFFDF7EA), borderRadius: BorderRadius.circular(9)),
-              padding: const EdgeInsets.all(4),
-              child: Center(key: k, child: comboImage(p.image, fit: BoxFit.contain)),
-            ),
-            const SizedBox(height: 5),
+            Stack(children: <Widget>[
+              Container(
+                height: 104,
+                width: double.infinity,
+                decoration: BoxDecoration(color: const Color(0xFFFBF1E0), borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.all(6),
+                child: Center(key: k, child: comboImage(p.image, fit: BoxFit.contain)),
+              ),
+              if (picked)
+                Positioned(top: 6, right: 6, child: Container(
+                  width: 22, height: 22,
+                  decoration: const BoxDecoration(color: _green, shape: BoxShape.circle),
+                  child: const Icon(Icons.check_rounded, size: 15, color: Colors.white),
+                )),
+            ]),
+            const SizedBox(height: 8),
             SizedBox(
-              height: 28,
+              height: 38,
               child: Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(fontSize: 10.5, height: 1.3, fontWeight: FontWeight.w600, color: _ink)),
+                  style: GoogleFonts.poppins(fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w600, color: _ink)),
             ),
-            Text(_sizeLabel, style: GoogleFonts.poppins(fontSize: 9.5, color: _muted)),
+            Text('$_sizeLabel jar', style: GoogleFonts.poppins(fontSize: 11.5, color: const Color(0xFF7A6656))),
             const Spacer(),
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: <Widget>[
               Expanded(
@@ -782,27 +788,28 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
-                          Text(comboRs(pr.price), style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w700, color: _ink)),
+                          Text(comboRs(pr.price), style: GoogleFonts.poppins(fontSize: 14.5, fontWeight: FontWeight.w700, color: _maroon)),
                           if (pr.mrp > pr.price) ...<Widget>[
                             const SizedBox(width: 3),
-                            Text(comboRs(pr.mrp), style: GoogleFonts.poppins(fontSize: 9, color: _muted, decoration: TextDecoration.lineThrough)),
+                            Text(comboRs(pr.mrp), style: GoogleFonts.poppins(fontSize: 11, color: _muted, decoration: TextDecoration.lineThrough)),
                           ],
                         ]),
                       )
-                    : Text('Out of stock', maxLines: 1, style: GoogleFonts.poppins(fontSize: 9.5, fontWeight: FontWeight.w600, color: const Color(0xFFB42318))),
+                    : Text('Out of stock', maxLines: 1, style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w600, color: const Color(0xFFB42318))),
               ),
               const SizedBox(width: 4),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                width: 28,
-                height: 24,
-                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: picked ? _green : Colors.white,
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: available || picked ? _green : _line, width: 1.4),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: picked ? _green : (available ? _maroon : _line), width: 1.3),
                 ),
-                child: Icon(picked ? Icons.check_rounded : Icons.add_rounded, size: 16, color: picked ? Colors.white : (available ? _green : _muted)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                  if (!picked) Icon(Icons.add_rounded, size: 14, color: available ? _maroon : _muted),
+                  Text(picked ? 'Added' : 'Add', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: picked ? Colors.white : (available ? _maroon : _muted))),
+                ]),
               ),
             ]),
           ]),
@@ -837,17 +844,17 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
         padding: const EdgeInsets.symmetric(horizontal: 4),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: filled ? const Color(0xFFFFF3D6) : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFC9A85A), width: 1.2),
+          color: filled ? const Color(0xFFE6F2E8) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: filled ? _green : const Color(0xFFC9B48E), width: 1.2),
         ),
         child: filled
             ? Row(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
-                Flexible(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 9.5, fontWeight: FontWeight.w600, color: const Color(0xFF8A6420)))),
+                Flexible(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600, color: _green))),
                 const SizedBox(width: 2),
-                const Icon(Icons.close_rounded, size: 11, color: Color(0xFF8A6420)),
+                const Icon(Icons.close_rounded, size: 13, color: _green),
               ])
-            : Text('+ jar ${k + 1}', style: GoogleFonts.poppins(fontSize: 9.5, color: const Color(0xFFB08A3A))),
+            : Text('Jar ${k + 1}', style: GoogleFonts.poppins(fontSize: 11.5, color: const Color(0xFF8A7360))),
       ),
     );
   }
@@ -880,20 +887,33 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
             onPressed: full ? _addToCart : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: _maroon,
-              disabledBackgroundColor: const Color(0xFFE8DDD0),
+              disabledBackgroundColor: const Color(0xFFEFE3CE),
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               elevation: 0,
             ),
             child: _adding
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                : Text(full ? '${widget.replaceNote != null ? 'Update' : 'Add'} $_sizeLabel box · ${comboRs(t[1])}' : 'Pick ${_s.jars - _count} more jar${_s.jars - _count > 1 ? 's' : ''}',
-                    style: GoogleFonts.poppins(fontSize: 13.5, fontWeight: FontWeight.w700, color: full ? Colors.white : _muted)),
+                : Text(full ? '${widget.replaceNote != null ? 'Update' : 'Add'} $_sizeLabel box · ${comboRs(t[1])}' : _nextHint(),
+                    style: GoogleFonts.poppins(fontSize: 13.5, fontWeight: FontWeight.w700, color: full ? Colors.white : const Color(0xFF5A4636))),
           ),
         ),
       ]),
       ]),
     );
+  }
+
+  /// "Add 1 more to save 10%" — tells the customer what the next jar gets them.
+  String _nextHint() {
+    final int n = _count;
+    for (final ComboTier t in _s.tiers) {
+      if (t.jars > n) {
+        final int k = t.jars - n;
+        return 'Add $k more to save ${comboPct(t.percent)}';
+      }
+    }
+    final int left = _s.jars - n;
+    return 'Pick $left more jar${left > 1 ? 's' : ''}';
   }
 
   Widget _flight(_Flight f) {
@@ -915,18 +935,33 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
     );
   }
 
-  String _catIcon(String c) {
+  IconData _catIcon(String c) {
     switch (c.toLowerCase()) {
       case 'pickles':
-        return '🫙 ';
+        return Icons.local_drink_outlined; // jar
       case 'podis':
-        return '🌶️ ';
+        return Icons.local_fire_department_outlined;
       case 'snacks':
-        return '🥨 ';
+        return Icons.cookie_outlined;
       case 'sweets':
-        return '🍬 ';
+        return Icons.cake_outlined;
       default:
-        return '✨ ';
+        return Icons.category_outlined;
+    }
+  }
+
+  Color _catColor(String c) {
+    switch (c.toLowerCase()) {
+      case 'pickles':
+        return const Color(0xFF2F6B45);
+      case 'podis':
+        return const Color(0xFFC0392B);
+      case 'snacks':
+        return const Color(0xFFB9772E);
+      case 'sweets':
+        return const Color(0xFFB0457A);
+      default:
+        return const Color(0xFF5A4636);
     }
   }
 }

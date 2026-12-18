@@ -41,6 +41,8 @@ const Color _cream = Color(0xFFFFF3DF);
 const Color _creamSoft = Color(0xFFFBE3C2);
 const Color _ink = Color(0xFF3A1A08);
 const double _dw = 390.0, _dh = 754.0;
+/// current design-canvas width (≥ 390): grows on tall phones so the page fills the full width
+double _cw = _dw;
 
 // Eye frame image is 1536 × 1024. Inner opening measured on that image:
 const double _imgW = 1536.0, _imgH = 1024.0;
@@ -628,12 +630,18 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
               padding: EdgeInsets.only(top: mq.padding.top, bottom: mq.padding.bottom),
               child: Column(children: <Widget>[
                 Expanded(
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.contain,
-                      child: SizedBox(width: _dw, height: _dh, child: _page()),
-                    ),
-                  ),
+                  // Scale by height, but widen the design canvas to the real screen width,
+                  // so the page fills edge to edge (no empty bands on the left/right).
+                  child: LayoutBuilder(builder: (BuildContext c, BoxConstraints bc) {
+                    final double scale = math.min(bc.maxWidth / _dw, bc.maxHeight / _dh);
+                    _cw = math.max(_dw, bc.maxWidth / scale);
+                    return Center(
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: SizedBox(width: _cw, height: _dh, child: _page()),
+                      ),
+                    );
+                  }),
                 ),
                 // full-width strip, edge to edge (outside the scaled page)
                 if (_items.length > 1) SizedBox(height: 166, child: _more()),
@@ -718,37 +726,47 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
             ),
           ),
           Align(
-            alignment: const Alignment(0, -0.42),
+            alignment: const Alignment(0, -0.5),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                rise(0.05, _emblem(150)),
-                const SizedBox(height: 6),
-                // title: centred, one word per line, never runs off the edge
+                rise(0.05, _emblem(120)),
+                const SizedBox(height: 14),
+                // brand name: always ONE line (shrinks on small phones, never breaks mid-word)
                 rise(0.2, Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: _goldText(_title.trim().replaceAll(RegExp(r'\s+'), '\n'),
-                      GoogleFonts.cinzel(fontSize: 40, height: 1.12, fontWeight: FontWeight.w700, letterSpacing: 2)),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _goldText(_title.trim(),
+                        GoogleFonts.cinzel(fontSize: 36, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: 2)),
+                  ),
                 )),
                 const SizedBox(height: 10),
-                // subtitle: centred on one line, shrinks on small phones
+                // ── SPECIALS ── in cream, thin gold rules either side
                 rise(0.32, Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('— $_subtitle —', maxLines: 1, textAlign: TextAlign.center,
-                        style: GoogleFonts.cinzel(fontSize: 15, letterSpacing: 4, color: _gold, fontWeight: FontWeight.w700)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                      Container(width: 36, height: 1, color: _goldDeep.withOpacity(.8)),
+                      const SizedBox(width: 12),
+                      Text(_subtitle.toUpperCase(), maxLines: 1,
+                          style: GoogleFonts.cinzel(fontSize: 15, letterSpacing: 6, color: _cream, fontWeight: FontWeight.w600)),
+                      const SizedBox(width: 6),
+                      Container(width: 36, height: 1, color: _goldDeep.withOpacity(.8)),
+                    ]),
                   ),
                 )),
-                const SizedBox(height: 16),
-                rise(0.42, _ornament()),
-                const SizedBox(height: 12),
+                const SizedBox(height: 34),
+                // tagline: elegant italic serif in bright cream (easy to read)
                 rise(0.5, Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 36),
-                  child: Text(_tagline.replaceFirst(' the ', '\nthe '), textAlign: TextAlign.center, style: GoogleFonts.kalam(fontSize: 22, height: 1.35, fontWeight: FontWeight.w700, color: _gold)),
+                  child: Text(_tagline.replaceFirst(' the ', '\nthe '), textAlign: TextAlign.center,
+                      style: GoogleFonts.cormorantGaramond(fontSize: 29, height: 1.2, fontStyle: FontStyle.italic, fontWeight: FontWeight.w600, color: _cream)),
                 )),
                 const SizedBox(height: 12),
-                rise(0.6, _ornament()),
+                rise(0.6, Text('Small-batch favourites from our kitchen', textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(fontSize: 12.5, letterSpacing: 0.3, fontWeight: FontWeight.w500, color: _creamSoft.withOpacity(.85)))),
               ],
             ),
           ),
@@ -787,12 +805,12 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
                 child: Container(
                   width: 44,
                   height: 44,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: <Color>[Color(0xFFFFEDB5), _goldDeep]),
-                    boxShadow: <BoxShadow>[BoxShadow(color: Color(0x88000000), blurRadius: 10, offset: Offset(0, 4)), BoxShadow(color: Color(0x55E9B44C), blurRadius: 14, spreadRadius: 1)],
+                    color: Colors.black.withOpacity(0.18),
+                    border: Border.all(color: _gold.withOpacity(0.6), width: 1.2),
                   ),
-                  child: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF5A0E1C), size: 19),
+                  child: const Icon(Icons.chevron_left_rounded, color: _gold, size: 26),
                 ),
               ),
               GestureDetector(
@@ -801,12 +819,12 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
                   Container(
                     width: 44,
                     height: 44,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: <Color>[Color(0xFFFFEDB5), _goldDeep]),
-                    boxShadow: <BoxShadow>[BoxShadow(color: Color(0x88000000), blurRadius: 10, offset: Offset(0, 4)), BoxShadow(color: Color(0x55E9B44C), blurRadius: 14, spreadRadius: 1)],
+                    color: Colors.black.withOpacity(0.18),
+                    border: Border.all(color: _gold.withOpacity(0.6), width: 1.2),
                   ),
-                    child: const Icon(Icons.shopping_cart_rounded, color: Color(0xFF5A0E1C), size: 21),
+                    child: const Icon(Icons.shopping_cart_outlined, color: _gold, size: 21),
                   ),
                   if (_cart > 0)
                     Positioned(
@@ -817,7 +835,7 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
                         height: 18,
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: const Color(0xFFE8302A), borderRadius: BorderRadius.circular(9)),
+                        decoration: BoxDecoration(color: const Color(0xFFE0453A), borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFF4A0E22), width: 1.5)),
                         child: Text('$_cart', style: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
                       ),
                     ),
@@ -845,22 +863,18 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
                 Container(width: 28, height: 1.2, decoration: const BoxDecoration(gradient: LinearGradient(colors: <Color>[Colors.transparent, _gold]))),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(_subtitle, maxLines: 1, style: GoogleFonts.cinzel(fontSize: 12, letterSpacing: 3, color: _gold, fontWeight: FontWeight.w700)),
+                  child: Text(_subtitle.toUpperCase(), maxLines: 1, style: GoogleFonts.cinzel(fontSize: 11.5, letterSpacing: 5, color: _cream, fontWeight: FontWeight.w600)),
                 ),
                 Container(width: 28, height: 1.2, decoration: const BoxDecoration(gradient: LinearGradient(colors: <Color>[_gold, Colors.transparent]))),
               ]),
             ),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(_tagline, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: GoogleFonts.kalam(fontSize: 13.5, height: 1.25, fontWeight: FontWeight.w700, color: _creamSoft)),
-            ),
+            // (tagline is shown on the opening screen; kept off here so the product gets the attention)
           ]),
         ),
         // the eye
         Positioned(
-          left: -10,
-          top: 152,
+          left: (_cw - 410) / 2,
+          top: 124,
           width: 410,
           height: 410 * _imgH / _imgW,
           child: GestureDetector(
@@ -875,32 +889,31 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
         ),
         // ‹ › arrows to move between specials
         if (_items.length > 1) ...<Widget>[
-          Positioned(left: 10, top: 372, child: _arrow(Icons.chevron_left_rounded, () => _blinkTo((_cur - 1 + _items.length) % _items.length))),
-          Positioned(right: 10, top: 372, child: _arrow(Icons.chevron_right_rounded, () => _blinkTo((_cur + 1) % _items.length))),
+          Positioned(left: 14, top: 344, child: _arrow(Icons.chevron_left_rounded, () => _blinkTo((_cur - 1 + _items.length) % _items.length))),
+          Positioned(right: 14, top: 344, child: _arrow(Icons.chevron_right_rounded, () => _blinkTo((_cur + 1) % _items.length))),
         ],
         // info
         Positioned(
           left: 20,
           right: 20,
-          top: 412,
+          top: 388,
           child: Column(children: <Widget>[
+            // page dots (which special you are on)
+            if (_items.length > 1) Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+              for (int d = 0; d < _items.length; d++)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                  width: d == _cur ? 18 : 6,
+                  height: 6,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: d == _cur ? _gold : _cream.withOpacity(0.3)),
+                ),
+            ]),
+            const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: <Color>[Color(0xFFFFE9AE), _goldDeep])),
-              child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                Text(_tagText, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 2, color: _ink)),
-                if (_items.length > 1) ...<Widget>[
-                  const SizedBox(width: 8),
-                  for (int d = 0; d < _items.length; d++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                      width: d == _cur ? 14 : 5,
-                      height: 5,
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(3), color: d == _cur ? _ink : const Color(0x663A1A08)),
-                    ),
-                ],
-              ]),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: _gold),
+              child: Text(_tagText.toUpperCase(), style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.8, color: _ink)),
             ),
             const SizedBox(height: 4),
             AnimatedSwitcher(
@@ -910,7 +923,7 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
                 key: ValueKey<String>(it.id),
                 children: <Widget>[
                   FittedBox(fit: BoxFit.scaleDown, child: Text(it.name, maxLines: 1, style: GoogleFonts.playfairDisplay(fontSize: 32, fontWeight: FontWeight.w700, color: _cream, height: 1.15))),
-                  Text(it.story, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: GoogleFonts.kalam(fontSize: 14, fontWeight: FontWeight.w700, color: _creamSoft)),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(it.story, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 13, height: 1.45, color: _creamSoft))),
                 ],
               ),
             ),
@@ -944,14 +957,11 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
               ]),
             ),
             const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+            Row(
                 children: <Widget>[
                   for (int k = 0; k < it.variants.length; k++)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                    Expanded(child: Padding(
+                      padding: EdgeInsets.only(left: k == 0 ? 0 : 5, right: k == it.variants.length - 1 ? 0 : 5),
                       child: GestureDetector(
                         onTap: () {
                           if (k == _w) return;
@@ -965,21 +975,18 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
                         },
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
-                          width: 78,
-                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
-                            gradient: k == _w ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: <Color>[Color(0xFFFFE9AE), _goldDeep]) : null,
-                            border: Border.all(color: k == _w ? Colors.transparent : const Color(0x8CF6DA9A), width: 1.5),
-                            boxShadow: k == _w ? const <BoxShadow>[BoxShadow(color: Color(0xCCE9B44C), blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6)] : null,
+                            borderRadius: BorderRadius.circular(12),
+                            color: k == _w ? _gold : Colors.transparent,
+                            border: Border.all(color: k == _w ? _gold : _gold.withOpacity(0.55), width: 1.2),
                           ),
-                          child: Text(it.variants[k].label, style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: k == _w ? FontWeight.w700 : FontWeight.w600, color: k == _w ? _ink : _cream)),
+                          child: Text(it.variants[k].label, style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: k == _w ? _ink : _cream)),
                         ),
                       ),
-                    ),
+                    )),
                 ],
-              ),
             ),
             const SizedBox(height: 8),
             FittedBox(
@@ -990,16 +997,16 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
                 children: <Widget>[
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
-                    child: Text(_rs(v.price), key: ValueKey<String>('${it.id}-$_w'), style: GoogleFonts.playfairDisplay(fontSize: 27, fontWeight: FontWeight.w700, color: _cream)),
+                    child: Text(_rs(v.price), key: ValueKey<String>('${it.id}-$_w'), style: GoogleFonts.playfairDisplay(fontSize: 28, fontWeight: FontWeight.w700, color: _gold)),
                   ),
                   if (v.mrp > v.price) ...<Widget>[
                     const SizedBox(width: 12),
                     Text(_rs(v.mrp), style: GoogleFonts.poppins(fontSize: 15, color: const Color(0xFFE6B8A8), decoration: TextDecoration.lineThrough, decorationColor: const Color(0xFFE6B8A8))),
                     const SizedBox(width: 12),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(color: const Color(0xFFD8302A), borderRadius: BorderRadius.circular(5)),
-                      child: Text('$off% OFF', style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(color: const Color(0xFF9BE3AE).withOpacity(0.14), borderRadius: BorderRadius.circular(20)),
+                      child: Text('$off% off', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF9BE3AE))),
                     ),
                   ],
                 ],
@@ -1008,7 +1015,7 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
           ]),
         ),
         // CTA
-        Positioned(left: 24, right: 24, top: 690, height: 52, child: _cta()),
+        Positioned(left: 20, right: 20, top: 690, height: 52, child: _cta()),
         // more specials
       ],
     );
@@ -1023,9 +1030,9 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
             child: Container(
               decoration: BoxDecoration(border: k == 0 ? null : const Border(left: BorderSide(color: Color(0x4DF6DA9A)))),
               child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                Icon(_icon(it.features[k].icon), color: _gold, size: 26),
+                Icon(_icon(it.features[k].icon), color: _gold, size: 22),
                 const SizedBox(height: 2),
-                Text(it.features[k].text.replaceFirst(' ', '\n'), textAlign: TextAlign.center, maxLines: 2, style: GoogleFonts.poppins(fontSize: 10.5, height: 1.25, fontWeight: FontWeight.w600, color: _cream)),
+                Text(it.features[k].text, textAlign: TextAlign.center, maxLines: 2, style: GoogleFonts.poppins(fontSize: 11.5, height: 1.25, fontWeight: FontWeight.w500, color: _cream)),
               ]),
             ),
           ),
@@ -1058,7 +1065,7 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 300),
       child: !_added
-          ? SizedBox.expand(key: const ValueKey<String>('add'), child: _goldButton('Add to Cart', Icons.shopping_cart_outlined, _add, busy: _adding))
+          ? SizedBox.expand(key: const ValueKey<String>('add'), child: _goldButton('Add to cart', Icons.add_shopping_cart_rounded, _add, busy: _adding))
           : Row(
               key: const ValueKey<String>('after'),
               children: <Widget>[
@@ -1081,12 +1088,12 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
   Widget _arrow(IconData icon, VoidCallback onTap) => GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 36,
-          height: 36,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0x40000000),
-            border: Border.all(color: const Color(0xAAF6DA9A), width: 1.5),
+            color: const Color(0x59000000),
+            border: Border.all(color: _gold.withOpacity(0.6), width: 1.2),
             boxShadow: const <BoxShadow>[BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 4))],
           ),
           child: Icon(icon, color: _gold, size: 24),
@@ -1107,8 +1114,8 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(children: <Widget>[
-            Expanded(child: Text(_moreText.toUpperCase() == 'MORE SPECIALS' ? 'Explore other specials' : _moreText, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF4A0B1D)))),
-            Text('Tap to view ›', style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w500, color: const Color(0xFF9A6A3A))),
+            Expanded(child: Text(_moreText.toUpperCase() == 'MORE SPECIALS' ? 'More specials' : _moreText, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF4A0B1D)))),
+            Text('Swipe for more', style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w500, color: const Color(0xFF9A6A3A))),
           ]),
         ),
         const SizedBox(height: 10),

@@ -28,6 +28,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import '../api_service.dart';
 import '../user_manager.dart';
+import '../product_manager.dart';
+import '../product_lookup.dart';
+import '../image_util.dart';
 
 Color _hex(String? s, Color fb) {
   if (s == null || s.isEmpty) return fb;
@@ -1244,7 +1247,7 @@ class _WriteSheetState extends State<_WriteSheet> {
   final TextEditingController _city = TextEditingController();
   final TextEditingController _text = TextEditingController();
   String? _product;
-  int _stars = 5;
+  int _stars = 0; // customer taps to rate (no pre-filled 5 stars)
   bool _sending = false;
   bool _sent = false;
   String? _error;
@@ -1252,6 +1255,15 @@ class _WriteSheetState extends State<_WriteSheet> {
   static const Color _paper = Color(0xFFFBF3E2);
   static const Color _ink = Color(0xFF3A2414);
   static const Color _maroon = Color(0xFF7A1426);
+
+  /// Product choices: the real shop catalogue (correct names), else names passed in.
+  late final List<String> _choices = () {
+    final List<String> real = ProductManager().products.map((p) => p.name.trim()).where((String n) => n.isNotEmpty).toSet().toList();
+    if (real.isNotEmpty) return real.take(8).toList();
+    return widget.products.map((String n) => findCatalogProduct(n)?.name ?? n).toSet().toList();
+  }();
+
+  static const List<String> _starWords = <String>['', 'Not for me', 'Okay', 'Good', 'Very good', 'Loved it'];
 
   @override
   void dispose() {
@@ -1261,6 +1273,7 @@ class _WriteSheetState extends State<_WriteSheet> {
 
   Future<void> _send() async {
     final String name = _name.text.trim(), text = _text.text.trim();
+    if (_stars == 0) { setState(() => _error = 'Tap the stars to give your rating'); return; }
     if (name.length < 2) { setState(() => _error = 'Please write your name'); return; }
     if (text.length < 10) { setState(() => _error = 'Please write a few more words for Amma'); return; }
     setState(() { _sending = true; _error = null; });
@@ -1284,13 +1297,13 @@ class _WriteSheetState extends State<_WriteSheet> {
 
   InputDecoration _dec(String hint) => InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.poppins(fontSize: 13, color: const Color(0xFFA8957F)),
+        hintStyle: GoogleFonts.poppins(fontSize: 13.5, color: const Color(0xFF9A8670)),
         filled: true,
         fillColor: Colors.white,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE6D6BC))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE6D6BC))),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD9C7A6))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD9C7A6))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _maroon, width: 1.4)),
       );
 
@@ -1300,7 +1313,7 @@ class _WriteSheetState extends State<_WriteSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
       child: Container(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .9),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height - MediaQuery.of(context).padding.top - 16), // never under the status bar
         decoration: const BoxDecoration(color: _paper, borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
         child: SafeArea(
           top: false,
@@ -1316,7 +1329,11 @@ class _WriteSheetState extends State<_WriteSheet> {
   Widget _thanks() => Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
         _grip(),
         const SizedBox(height: 18),
-        const Text('💌', style: TextStyle(fontSize: 46)),
+        Container(
+          width: 72, height: 72,
+          decoration: BoxDecoration(color: _maroon.withOpacity(.08), shape: BoxShape.circle),
+          child: const Icon(Icons.mark_email_read_outlined, size: 36, color: _maroon),
+        ),
         const SizedBox(height: 10),
         Text('Thank you!', style: GoogleFonts.playfairDisplay(fontSize: 24, fontWeight: FontWeight.w700, color: _ink)),
         const SizedBox(height: 6),
@@ -1338,14 +1355,29 @@ class _WriteSheetState extends State<_WriteSheet> {
 
   Widget _label(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 6, top: 14),
-        child: Text(t, style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF6B5442))),
+        child: Text(t, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: _ink)),
       );
 
   Widget _form() => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: <Widget>[
         _grip(),
         const SizedBox(height: 14),
-        Text('Dear Amma,', style: GoogleFonts.dancingScript(fontSize: 30, fontWeight: FontWeight.w700, color: _maroon)),
-        Text('Tell us how it tasted at your home', style: GoogleFonts.poppins(fontSize: 12.5, color: const Color(0xFF8A7360))),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+            Text('Dear Amma,', style: GoogleFonts.dancingScript(fontSize: 32, fontWeight: FontWeight.w700, color: _maroon)),
+            Text('Tell us how it tasted at your home', style: GoogleFonts.poppins(fontSize: 13.5, color: const Color(0xFF5E4A3C))),
+          ])),
+          Semantics(
+            button: true, label: 'Close',
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).maybePop(),
+              child: Container(
+                width: 40, height: 40,
+                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE5D6BD))),
+                child: const Icon(Icons.close_rounded, size: 20, color: _ink),
+              ),
+            ),
+          ),
+        ]),
         _label('Your rating'),
         Row(children: <Widget>[
           for (int i = 1; i <= 5; i++)
@@ -1353,23 +1385,21 @@ class _WriteSheetState extends State<_WriteSheet> {
               onTap: () { HapticFeedback.selectionClick(); setState(() => _stars = i); },
               child: Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: Icon(i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded, size: 34, color: const Color(0xFFE2A93B)),
+                child: Icon(i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded, size: 36,
+                    color: i <= _stars ? const Color(0xFFD9A21B) : const Color(0xFFC9B99E)),
               ),
             ),
+          const SizedBox(width: 6),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: Text(_stars == 0 ? 'Tap to rate' : _starWords[_stars], key: ValueKey<int>(_stars),
+                style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: _stars == 0 ? const Color(0xFF8A7360) : const Color(0xFF2F6B45))),
+          ),
         ]),
-        if (widget.products.isNotEmpty) ...<Widget>[
+        if (_choices.isNotEmpty) ...<Widget>[
           _label('Which product? (optional)'),
           Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
-            for (final String p in widget.products)
-              ChoiceChip(
-                label: Text(p, style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w600, color: _product == p ? Colors.white : _ink)),
-                selected: _product == p,
-                selectedColor: _maroon,
-                backgroundColor: Colors.white,
-                showCheckmark: false,
-                side: BorderSide(color: _product == p ? _maroon : const Color(0xFFE6D6BC)),
-                onSelected: (bool v) => setState(() => _product = v ? p : null),
-              ),
+            for (final String p in _choices) _productChip(p),
           ]),
         ],
         _label('Your letter'),
@@ -1398,10 +1428,51 @@ class _WriteSheetState extends State<_WriteSheet> {
             style: ElevatedButton.styleFrom(backgroundColor: _maroon, disabledBackgroundColor: _maroon.withOpacity(.6), foregroundColor: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
             child: _sending
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-                : Text('Send to Amma 💌', style: GoogleFonts.poppins(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                : Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                    const Icon(Icons.send_rounded, size: 19),
+                    const SizedBox(width: 8),
+                    Text('Send to Amma', style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w700)),
+                  ]),
           ),
         ),
         const SizedBox(height: 8),
-        Center(child: Text('Your letter appears in the app after our team reads it.', style: GoogleFonts.poppins(fontSize: 10.5, color: const Color(0xFF9A8470)))),
+        Center(child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          const Icon(Icons.verified_user_outlined, size: 14, color: Color(0xFF2F6B45)),
+          const SizedBox(width: 6),
+          Flexible(child: Text('Shown in the app after our team reads it', textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 11.5, color: const Color(0xFF5E4A3C)))),
+        ])),
       ]);
+
+  /// Product choice with its real photo; the picked one turns maroon with a tick.
+  Widget _productChip(String p) {
+    final bool on = _product == p;
+    final String img = bestImageFor(p, findCatalogProduct(p)?.image ?? '');
+    return GestureDetector(
+      onTap: () { HapticFeedback.selectionClick(); setState(() => _product = on ? null : p); },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
+        decoration: BoxDecoration(
+          color: on ? _maroon : Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: on ? _maroon : const Color(0xFFE5D6BD)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          Container(
+            width: 28, height: 28,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFF3E7D2), border: Border.all(color: on ? Colors.white : const Color(0xFFEDE1CC), width: 1.5)),
+            clipBehavior: Clip.antiAlias,
+            child: buildSmartImage(img, width: 28, height: 28, fit: BoxFit.cover,
+                errorWidget: const Icon(Icons.restaurant_rounded, size: 15, color: Color(0xFF8A7360))),
+          ),
+          const SizedBox(width: 7),
+          Text(p, style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w600, color: on ? Colors.white : _ink)),
+          if (on) ...<Widget>[
+            const SizedBox(width: 5),
+            const Icon(Icons.check_rounded, size: 15, color: Colors.white),
+          ],
+        ]),
+      ),
+    );
+  }
 }

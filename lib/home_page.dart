@@ -50,6 +50,8 @@ import 'cart_page.dart';
 import 'widgets/combo_box_section.dart';
 import 'widgets/combo_home_section.dart';
 import 'widgets/combo_box_screen.dart' as cbx;
+import 'widgets/deal_cards.dart';
+import 'coupons_page.dart';
 import 'widgets/section_titles.dart';
 import 'widgets/offers_section.dart';
 import 'widgets/category_strip.dart';
@@ -699,6 +701,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               crossAxisAlignment: CrossAxisAlignment.start,
               // each section pauses its animations while off screen (smooth scrolling)
               children: <Widget>[
+                // Instamart-style deal cards (same as the website): offer poster, 6 animated deal cards, offers card
+                DealCardsRow(
+                  onSeeAll: (cat) => AppNavigator.push(context, ProductListingPage(category: cat)),
+                  onOpenProduct: (p) => AppNavigator.push(context, ProductDetailPage(product: p, allProducts: allProducts)),
+                  onCombo: () => Navigator.push(context, MaterialPageRoute(builder: (_) => cbx.ComboBoxScreen(apiBase: 'https://admin.adhvaithafoods.in/api', onAdded: _openCartTab))),
+                  onOffers: () => AppNavigator.push(context, const CouponsPage()),
+                ),
                 // Auto banner carousel — images, order and links come from admin → Auto Banner Carousel
                 const AutoBannerCarousel(banners: <BannerItem>[]),
                 KeyedSubtree(key: _secKeys['offers'], child: const SectionTitle(TitleKind.offers)),

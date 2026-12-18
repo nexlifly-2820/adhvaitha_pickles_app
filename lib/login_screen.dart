@@ -29,6 +29,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
+import 'wa_login.dart';
 
 const _red = Color(0xFF9E1424), _maroon = Color(0xFF6A1220), _gold = Color(0xFFFFD27A), _paperColor = Color(0xFFFFFDF6);
 const _cream = Color(0xFFFFF8EE), _blue = Color(0xFF1E4F8F), _green = Color(0xFF1E7A46), _err = Color(0xFFC62828), _muted = Color(0xFF9A8670);
@@ -79,6 +80,9 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   final _nameF = FocusNode(), _emailF = FocusNode(), _otpF = FocusNode();
   String? _emailErr, _otpErr, _sendErr;
   bool _busy = false, _sealed = false, _returning = false;
+  // WhatsApp login (Admin › App › WhatsApp Login)
+  bool _waOn = true;
+  String _waMode = 'wa_verify';
   String? _savedName, _savedEmail;
   int _resend = 0;
   Timer? _resendT;
@@ -123,6 +127,11 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
           _t = {..._t, ...?(j['texts'] as Map<String, dynamic>?)};
           if (wallList.isNotEmpty) {
             _wall = wallList;
+          }
+          final wa = j['whatsapp'];
+          if (wa is Map) {
+            _waOn = wa['enabled'] != false;
+            _waMode = '${wa['mode'] ?? 'wa_verify'}';
           }
         });
         for (final u in _wall) {
@@ -262,6 +271,22 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     await _welcome.forward(from: 0);
     await Future.delayed(const Duration(milliseconds: 600));
     await widget.onLoggedIn(token, user);
+  }
+
+  Future<void> _whatsApp() async {
+    HapticFeedback.lightImpact();
+    final res = await showWhatsAppLogin(context, apiBase: widget.apiBase, mode: _waMode);
+    if (res == null || !mounted) return;
+    final user = (res['user'] as Map).cast<String, dynamic>();
+    final p = await SharedPreferences.getInstance();
+    await p.setString('aj_last_name', '${user['name'] ?? ''}');
+    if (!mounted) return;
+    _name.text = '${user['name'] ?? ''}';
+    _wallC.stop();
+    setState(() => _step = _Step.done);
+    await _welcome.forward(from: 0);
+    await Future.delayed(const Duration(milliseconds: 600));
+    await widget.onLoggedIn('${res['token']}', user);
   }
 
   void _changeEmail() async {
@@ -459,11 +484,25 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                       Text('${_t['buttonText']}', style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF3A0612))),
                     ]),
                   )),
+                  if (_waOn) ...[
+                    const SizedBox(height: 12),
+                    _waButton(),
+                  ],
                   const SizedBox(height: 12),
                   _legal(),
                 ]),
               ),
       );
+
+  Widget _waButton() => _Press(onTap: _whatsApp, child: Container(
+        height: 54,
+        decoration: BoxDecoration(color: const Color(0xFF128C4A), borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Icon(Icons.chat_rounded, size: 20, color: Colors.white),
+          const SizedBox(width: 10),
+          Text('Continue with WhatsApp', style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+        ]),
+      ));
 
   Widget _welcomeBackCard() => Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
@@ -483,6 +522,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
         const SizedBox(height: 12),
         _Press(onTap: _busy ? () {} : _useSaved, child: _maroonButton(_busy ? '📨 Sending code…' : 'Send code to $_savedEmail →', true)),
+        if (_waOn) ...[
+          const SizedBox(height: 10),
+          _waButton(),
+        ],
         const SizedBox(height: 10),
         GestureDetector(onTap: _open, child: Text.rich(TextSpan(style: GoogleFonts.poppins(fontSize: 11.5, color: const Color(0xFFFFE1C2)), children: [
           const TextSpan(text: 'Not you? '),
