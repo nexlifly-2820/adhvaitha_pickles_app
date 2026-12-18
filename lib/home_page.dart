@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'kitchen_story_page.dart';
 import 'product_detail_page.dart';
 import 'product_listing_page.dart';
+import 'categories_page.dart';
 import 'models.dart';
 import 'cart_manager.dart';
 import 'wishlist_manager.dart';
@@ -51,6 +52,7 @@ import 'widgets/combo_box_section.dart';
 import 'widgets/combo_home_section.dart';
 import 'widgets/combo_box_screen.dart' as cbx;
 import 'widgets/deal_cards.dart';
+import 'widgets/amma_store_section.dart';
 import 'coupons_page.dart';
 import 'widgets/section_titles.dart';
 import 'widgets/offers_section.dart';
@@ -714,19 +716,25 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 const OffersSection(),
                 KeyedSubtree(key: _secKeys['recent'], child: const SectionTitle(TitleKind.recent)),
                 const RecentlyViewedSection(),
-                KeyedSubtree(key: _secKeys['bestsellers'], child: const SectionTitle(TitleKind.bestseller)),
-                BestSellersLoader(
-                  apiBase: 'https://admin.adhvaithafoods.in/api',
-                  onOpen: (item) {
-                    final match = _findProduct(item.name, 'Bestselling item', item.price.toDouble(), 'Bestsellers', item.image, {item.variantId.isNotEmpty ? item.variantId : '500g': item.price.toDouble()});
-                    AppNavigator.push(context, ProductDetailPage(product: match, allProducts: allProducts));
-                  },
-                  onAdd: (item) async {
-                    HapticFeedback.lightImpact();
-                    final match = _findProduct(item.name, 'Bestselling item', item.price.toDouble(), 'Bestsellers', item.image, {item.variantId.isNotEmpty ? item.variantId : '500g': item.price.toDouble()});
-                    CartManager().addToCart(match, weight: item.variantId.isNotEmpty ? item.variantId : '500g');
-                  },
-                  onSeeAll: (cat) => AppNavigator.push(context, ProductListingPage(category: cat.name)),
+                // Best Sellers block (redesigned): story banner, offer chips, store grid, combo banner, Amma's Bestsellers row
+                KeyedSubtree(
+                  key: _secKeys['bestsellers'],
+                  child: AmmaStoreSection(
+                    onOpen: (item) {
+                      final match = _findProduct(item.name, 'Bestselling item', item.price, item.categoryName.isNotEmpty ? item.categoryName : 'Bestsellers', item.image, {item.weight.isNotEmpty ? item.weight : '250g': item.price});
+                      AppNavigator.push(context, ProductDetailPage(product: match, allProducts: allProducts));
+                    },
+                    onAdd: (item) {
+                      HapticFeedback.lightImpact();
+                      final w = item.weight.isNotEmpty ? item.weight : '250g';
+                      final match = _findProduct(item.name, 'Bestselling item', item.price, item.categoryName.isNotEmpty ? item.categoryName : 'Bestsellers', item.image, {w: item.price});
+                      CartManager().addToCart(match, weight: w);
+                    },
+                    onCategory: (key) => AppNavigator.push(context, ProductListingPage(category: key)),
+                    onCombo: () => Navigator.push(context, MaterialPageRoute(builder: (_) => cbx.ComboBoxScreen(apiBase: 'https://admin.adhvaithafoods.in/api', onAdded: _openCartTab))),
+                    onOffers: () => AppNavigator.push(context, const CouponsPage()),
+                    onSeeAll: () => AppNavigator.push(context, const CategoriesPage()),
+                  ),
                 ),
                 KeyedSubtree(key: _secKeys['mostloved'], child: const SectionTitle(TitleKind.mostLoved)),
                 MostLovedSection(
