@@ -538,7 +538,8 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
             ),
           )),
         ])),
-        Padding(
+        Container(
+          color: const Color(0xFFFFF8EC),
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -812,7 +813,7 @@ class _Sunburst extends StatelessWidget {
   final List<Color> palette;
   const _Sunburst({required this.palette});
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _SunburstPainter(palette));
+  Widget build(BuildContext context) => ClipRect(child: CustomPaint(painter: _SunburstPainter(palette)));
 }
 
 class _SunburstPainter extends CustomPainter {
