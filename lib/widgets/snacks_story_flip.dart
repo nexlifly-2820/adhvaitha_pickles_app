@@ -145,31 +145,33 @@ class _SnacksStoryFlipState extends State<SnacksStoryFlip> {
   @override
   Widget build(BuildContext context) {
     final s = MediaQuery.of(context).size.width / 390;
+    // cards drawn at 82% so the title, cards and button fit on one screen (same design)
+    final cs = s * 0.82;
     final displayItems = _effectiveItems;
     if (!_enabled || displayItems.isEmpty) return const SizedBox.shrink();
 
     return CustomPaint(
       painter: _KraftPainter(),
       child: Padding(
-        padding: EdgeInsets.only(top: 6 * s, bottom: 22 * s),
+        padding: EdgeInsets.only(top: 2 * s, bottom: 12 * s),
         child: Column(children: <Widget>[
           if (_tagline.trim().isNotEmpty)
           Text(_tagline,
               textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 10.5 * s, color: const Color(0xFF7A5A3A))),
-          SizedBox(height: 18 * s),
+          SizedBox(height: 8 * s),
           SizedBox(
-            height: 458 * s,
+            height: 458 * cs,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.symmetric(horizontal: 20 * s),
               itemCount: displayItems.length,
-              separatorBuilder: (_, __) => SizedBox(width: 16 * s),
+              separatorBuilder: (_, __) => SizedBox(width: 12 * s),
               cacheExtent: 800,
               addRepaintBoundaries: true,
-              itemBuilder: (_, int i) => _PotlamCard(item: displayItems[i], s: s, index: i, onAdd: widget.onAdd),
+              itemBuilder: (_, int i) => _PotlamCard(item: displayItems[i], s: cs, index: i, onAdd: widget.onAdd),
             ),
           ),
-          SizedBox(height: 4 * s),
+          SizedBox(height: 6 * s),
           GestureDetector(
             onTap: () {
               HapticFeedback.lightImpact();

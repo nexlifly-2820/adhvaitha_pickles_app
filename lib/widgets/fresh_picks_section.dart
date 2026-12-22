@@ -269,8 +269,8 @@ class _FreshPicksSectionState extends State<FreshPicksSection>
     final p = _p[_cur];
 
     final bool fs = widget.fullScreen;
-    return Container(
-      margin: fs ? EdgeInsets.zero : const EdgeInsets.symmetric(vertical: 14),
+    final Widget body = Container(
+      margin: fs ? EdgeInsets.zero : const EdgeInsets.symmetric(vertical: 6),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.zero,
@@ -370,12 +370,26 @@ class _FreshPicksSectionState extends State<FreshPicksSection>
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
             ],
           ),
         ],
       ),
     );
+    if (fs) return body;
+    // On the home screen the whole kadai scene is drawn at 66% so the title and section fit on one screen.
+    // Same design and animations, just smaller.
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      return SizedBox(
+        width: w,
+        child: FittedBox(
+          fit: BoxFit.fitWidth,
+          alignment: Alignment.topCenter,
+          child: SizedBox(width: w / 0.66, child: body),
+        ),
+      );
+    });
   }
 
   Widget _board(FreshPicksData activeData) => SizedBox(
@@ -980,7 +994,7 @@ class _FreshPicksSectionState extends State<FreshPicksSection>
     );
   }
   Widget _shelf() => Padding(
-        padding: const EdgeInsets.fromLTRB(14, 18, 14, 0),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
         child: Column(
           children: [
             Text('Tap a jar to see it in the kadai',
