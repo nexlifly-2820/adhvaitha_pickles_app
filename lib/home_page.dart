@@ -119,7 +119,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   Future<void> _onStripTap(int i) async {
     final List<StripCategory> cats = HomeCategoriesStore.items.value;
     if (i < 0 || i >= cats.length) return;
-    final String t = cats[i].target;
+    String t = cats[i].target;
+    if (cats[i].name.toLowerCase().contains('grocer')) t = 'groceries'; // → Pantry Shelf section, not the store page
     if (t == 'shop' || t.isEmpty) {
       MainScreen.of(context)?.setIndex(1); // → Shop tab
       return;
