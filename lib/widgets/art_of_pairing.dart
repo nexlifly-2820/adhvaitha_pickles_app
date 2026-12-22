@@ -562,8 +562,8 @@ class _PairingHomeCardState extends State<PairingHomeCard> with SingleTickerProv
     final PairingData? d = _data;
     if (d == null || !d.settings.enabled || d.couples.isEmpty) return const SizedBox.shrink();
     final PairCouple c = d.couples[_i % d.couples.length];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+    final Widget body = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -724,6 +724,18 @@ class _PairingHomeCardState extends State<PairingHomeCard> with SingleTickerProv
         ],
       ),
     );
+    // Drawn at 80% so the title and the pairing card fit on one screen (same design, just smaller)
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      return SizedBox(
+        width: w,
+        child: FittedBox(
+          fit: BoxFit.fitWidth,
+          alignment: Alignment.topCenter,
+          child: SizedBox(width: w / 0.8, child: body),
+        ),
+      );
+    });
   }
 
   Widget _mini(PairSide s) => Container(

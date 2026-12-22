@@ -46,6 +46,7 @@ import 'widgets/sweets_thali_section.dart';
 import 'widgets/trust_promise_section.dart';
 import 'widgets/reviews_letters_section.dart';
 import 'widgets/spice_grinder_section.dart';
+import 'widgets/pantry_shelf_section.dart';
 import 'user_manager.dart';
 import 'cart_page.dart';
 import 'widgets/combo_box_section.dart';
@@ -92,7 +93,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   // 1 Pickles Paradise · 2 Snacks with Story · 3 Sweet Tooth Club · 4 Spice It Up · 5 Combos
   // section anchors, by the "target" names used in Admin → Home Categories
   final Map<String, GlobalKey> _secKeys = <String, GlobalKey>{
-    for (final String t in const <String>['pickles', 'snacks', 'sweets', 'podis', 'combos', 'offers', 'pairing', 'specials', 'mostloved', 'bestsellers', 'kadai', 'festive', 'recent']) t: GlobalKey(),
+    for (final String t in const <String>['pickles', 'snacks', 'sweets', 'podis', 'combos', 'offers', 'pairing', 'specials', 'mostloved', 'bestsellers', 'kadai', 'festive', 'recent', 'groceries']) t: GlobalKey(),
   };
   bool _stripScrolling = false;
   bool _stripPinned = false;
@@ -130,6 +131,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
     setState(() => _selectedCategoryIndex = i);
     final double? top = _sectionTop(t);
+    if (top == null && t == 'groceries') {
+      // shelf hidden (no grocery products yet / turned off) -> open the Groceries store instead
+      AppNavigator.push(context, const ProductListingPage(category: 'Groceries'));
+      return;
+    }
     if (top == null || !_scrollController.hasClients) return;
     final double target = (_scrollController.offset + top - _stripBottom - 4)
         .clamp(0.0, _scrollController.position.maxScrollExtent);
@@ -750,7 +756,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 ),
                 KeyedSubtree(key: _secKeys['specials'], child: const SectionTitle(TitleKind.specials)),
                 const SpecialsLightSection(items: []),
-                KeyedSubtree(key: _secKeys['pickles'], child: const SectionTitle(TitleKind.pickle)),
+                KeyedSubtree(key: _secKeys['pickles'], child: const SectionTitle(TitleKind.pickle, padding: EdgeInsets.only(top: 12, bottom: 2))),
                 PickleShowcaseSection(
                   apiBase: 'https://admin.adhvaithafoods.in/api',
                   onAddToCart: (item, variant) {
@@ -768,15 +774,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 const SnacksStoryFlip(items: []),
                 KeyedSubtree(key: _secKeys['kadai'], child: const SectionTitle(TitleKind.kadai, padding: EdgeInsets.only(top: 12, bottom: 2))),
                 const FreshPicksSection(),
-                KeyedSubtree(key: _secKeys['sweets'], child: const SectionTitle(TitleKind.sweetTooth)),
+                KeyedSubtree(key: _secKeys['sweets'], child: const SectionTitle(TitleKind.sweetTooth, padding: EdgeInsets.only(top: 12, bottom: 2))),
                 const SweetsThaliSection(),
-                KeyedSubtree(key: _secKeys['podis'], child: const SectionTitle(TitleKind.spice)),
+                KeyedSubtree(key: _secKeys['podis'], child: const SectionTitle(TitleKind.spice, padding: EdgeInsets.only(top: 12, bottom: 2))),
                 const SpiceGrinderSection(),
-                KeyedSubtree(key: _secKeys['combos'], child: const SectionTitle(TitleKind.combo)),
+                KeyedSubtree(key: _secKeys['groceries'], child: const PantryShelfSection()),
+                KeyedSubtree(key: _secKeys['combos'], child: const SectionTitle(TitleKind.combo, padding: EdgeInsets.only(top: 12, bottom: 2))),
                 ComboHomeSection(apiBase: 'https://admin.adhvaithafoods.in/api', onAdded: _openCartTab),
-                KeyedSubtree(key: _secKeys['pairing'], child: const SectionTitle(TitleKind.pairing)),
+                KeyedSubtree(key: _secKeys['pairing'], child: const SectionTitle(TitleKind.pairing, padding: EdgeInsets.only(top: 12, bottom: 2))),
                 _buildPerfectPairings(),
-                KeyedSubtree(key: _secKeys['festive'], child: const SectionTitle(TitleKind.festive)),
+                KeyedSubtree(key: _secKeys['festive'], child: const SectionTitle(TitleKind.festive, padding: EdgeInsets.only(top: 12, bottom: 2))),
                 FestivalSection(
                   api: FestivalApi('https://admin.adhvaithafoods.in/api'),
                   onOpenProducts: (title, link) => AppNavigator.push(context, ProductListingPage(category: '${link['category'] ?? title}')),
@@ -796,12 +803,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 _buildHeroBanner(),
                 // Heritage in Motion video — Admin → Heritage Showcase video
                 const HeritageVideoSection(),
-                const SectionTitle(TitleKind.promise),
+                const SectionTitle(TitleKind.promise, padding: EdgeInsets.only(top: 12, bottom: 2)),
                 TrustPromiseSection(
                   apiUrl: 'https://admin.adhvaithafoods.in/api/home/trust',
                   onCategory: (cat) => AppNavigator.push(context, ProductListingPage(category: cat)),
                 ),
-                const SectionTitle(TitleKind.letters),
+                const SectionTitle(TitleKind.letters, padding: EdgeInsets.only(top: 12, bottom: 2)),
                 const ReviewsLettersSection(apiUrl: 'https://admin.adhvaithafoods.in/api/home/reviews'),
                 if (allProducts.any((p) => p.reviews.isNotEmpty)) const SectionTitle(TitleKind.families),
                 _buildTestimonials(),

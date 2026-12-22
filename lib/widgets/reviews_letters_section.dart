@@ -316,10 +316,14 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
     if (_hidden) return const SizedBox.shrink();
     final s = _s;
     if (s == null) return const SizedBox(height: 462);
-    final w = MediaQuery.of(context).size.width;
+    // the letters wall is drawn at 80% so the title and the whole section fit on one screen (same design, just smaller)
+    return LayoutBuilder(builder: (context, box) {
+    final double outer = box.maxWidth;
+    final w = outer / 0.8;
     final n = _items.length;
     final center = (w - 206) / 2;
-    return SizedBox(
+    final Widget body = SizedBox(
+      width: w,
       height: 462,
       child: Stack(clipBehavior: Clip.hardEdge, children: [
         // wall
@@ -411,6 +415,12 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
         ])),
       ]),
     );
+    return SizedBox(
+      width: outer,
+      height: 462 * 0.8,
+      child: FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: body),
+    );
+    });
   }
 
   String _fmt(int n) => n >= 1000 ? '${(n / 1000).toStringAsFixed(n % 1000 == 0 ? 0 : 1)}k'.replaceAll('.0k', 'k') : '$n';

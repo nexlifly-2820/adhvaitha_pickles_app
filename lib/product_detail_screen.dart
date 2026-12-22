@@ -240,6 +240,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     return <String, dynamic>{
       'id': p.name,
+      'kind': kind,
       'name': p.name,
       'categoryLabel': '${sc?['_category'] ?? p.category}',
       'rating': rating,
@@ -417,7 +418,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           _card(label: 'ABOUT THIS PICKLE', child: _about(p)),
           if ((p['ingredients'] as List? ?? []).isNotEmpty)
             _card(label: 'INGREDIENTS', trailing: Text('${(p['ingredients'] as List).length} natural', style: _lblStyle), accent: const Color(0xFF3FA34D), child: _ingredients(p)),
-          if ((p['journey'] as List? ?? []).isNotEmpty) _card(label: 'BEHIND THE JAR', accent: const Color(0xFFF2A93B), child: _journey(p)),
+          if ((p['journey'] as List? ?? []).isNotEmpty) _card(label: p['kind'] == 'grocery' ? 'FROM FARM TO KITCHEN' : 'BEHIND THE JAR', accent: const Color(0xFFF2A93B), child: _journey(p)),
           if (p['artisan'] != null) _card(label: 'MASTER ARTISAN', accent: const Color(0xFFC2185B), child: _artisan(p['artisan'])),
           if ((p['recipes'] as List? ?? []).isNotEmpty) _card(label: 'ROYAL RECIPES', accent: const Color(0xFF1E4F8F), child: _recipes(p)),
           _card(label: (p['reviewCount'] ?? 0) == 0 ? 'REVIEWS' : 'REVIEWS (${p['reviewCount']})', trailing: _writeBtn(), child: _reviews(p)),

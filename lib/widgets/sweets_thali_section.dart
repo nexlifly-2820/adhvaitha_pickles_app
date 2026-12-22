@@ -285,8 +285,8 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
     final p = _p[_cur];
 
     final bool fs = widget.fullScreen;
-    return Container(
-      margin: fs ? EdgeInsets.zero : const EdgeInsets.symmetric(vertical: 14),
+    final Widget body = Container(
+      margin: fs ? EdgeInsets.zero : const EdgeInsets.symmetric(vertical: 6),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.zero,
@@ -392,6 +392,20 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
         ],
       ),
     );
+    if (fs) return body;
+    // On the home screen the sweets thali is drawn at 70% so the title and section fit on one screen.
+    // Same design and animations, just smaller.
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      return SizedBox(
+        width: w,
+        child: FittedBox(
+          fit: BoxFit.fitWidth,
+          alignment: Alignment.topCenter,
+          child: SizedBox(width: w / 0.7, child: body),
+        ),
+      );
+    });
   }
 
   Widget _header(SweetsData d) => Padding(

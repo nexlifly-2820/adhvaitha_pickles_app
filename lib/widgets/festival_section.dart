@@ -445,18 +445,32 @@ class _FestivalSectionState extends State<FestivalSection> {
   Widget build(BuildContext context) {
     final cfg = _cfg;
     if (cfg == null) return const SizedBox.shrink(); // hidden when no active festival
-    final s = MediaQuery.of(context).size.width / 390;
     final t = cfg.theme;
 
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _hero(cfg, t, s),
-        if (cfg.strip.isNotEmpty) _strip(cfg, t, s),
-        if (cfg.chips.isNotEmpty) _chips(cfg, t, s),
-        _productRow(s),
-      ]),
-    );
+    // Drawn at 80% so the title and the festive section fit on one screen (same design, just smaller)
+    const double k = 0.8;
+    return LayoutBuilder(builder: (context, box) {
+      final double w = box.maxWidth;
+      final double inner = w / k;
+      final s = inner / 390;
+      final Widget body = MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _hero(cfg, t, s),
+          if (cfg.strip.isNotEmpty) _strip(cfg, t, s),
+          if (cfg.chips.isNotEmpty) _chips(cfg, t, s),
+          _productRow(s),
+        ]),
+      );
+      return SizedBox(
+        width: w,
+        child: FittedBox(
+          fit: BoxFit.fitWidth,
+          alignment: Alignment.topCenter,
+          child: SizedBox(width: inner, child: body),
+        ),
+      );
+    });
   }
 
   // ---------------- HERO (246 units tall) ----------------

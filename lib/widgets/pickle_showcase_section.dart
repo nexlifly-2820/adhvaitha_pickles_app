@@ -373,10 +373,10 @@ class _PickleShowcaseSectionState extends State<PickleShowcaseSection> {
     final ShowcaseVariant v = it.variants[_vi(_cur)];
     final int off = v.mrp > v.price ? ((1 - v.price / v.mrp) * 100).round() : 0;
 
-    return Container(
+    final Widget body = Container(
       width: double.infinity,
       color: _bg,
-      padding: const EdgeInsets.only(top: 16, bottom: 18),
+      padding: const EdgeInsets.only(top: 8, bottom: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
         // header
         Padding(
@@ -596,6 +596,19 @@ class _PickleShowcaseSectionState extends State<PickleShowcaseSection> {
         ),
       ]),
     );
+    // Drawn at 80% so the title and the whole section fit on one screen (same design, just smaller)
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      return Container(
+        width: w,
+        color: _bg,
+        child: FittedBox(
+          fit: BoxFit.fitWidth,
+          alignment: Alignment.topCenter,
+          child: SizedBox(width: w / 0.8, child: body),
+        ),
+      );
+    });
   }
 
   Widget _arrow(IconData icon, VoidCallback onTap) => GestureDetector(

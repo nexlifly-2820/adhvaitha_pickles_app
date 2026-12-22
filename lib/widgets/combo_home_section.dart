@@ -78,8 +78,8 @@ class _ComboHomeSectionState extends State<ComboHomeSection> with SingleTickerPr
     final ComboData? d = _data;
     if (d == null || !d.settings.enabled || d.products.length < d.settings.jars) return const SizedBox.shrink();
     final ComboSettings s = d.settings;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+    final Widget body = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: <Widget>[
           Expanded(
@@ -103,6 +103,18 @@ class _ComboHomeSectionState extends State<ComboHomeSection> with SingleTickerPr
         ),
       ]),
     );
+    // Drawn at 78% so the title and the whole combo box fit on one screen (same design, just smaller)
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      return SizedBox(
+        width: w,
+        child: FittedBox(
+          fit: BoxFit.fitWidth,
+          alignment: Alignment.topCenter,
+          child: SizedBox(width: w / 0.78, child: body),
+        ),
+      );
+    });
   }
 
   Widget _card(ComboData d) {

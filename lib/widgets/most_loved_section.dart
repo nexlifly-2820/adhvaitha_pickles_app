@@ -433,7 +433,7 @@ class _MostLovedSectionState extends State<MostLovedSection>
                                 Text.rich(
                                   TextSpan(
                                     children: [
-                                      TextSpan(
+                                      if (p.rating > 0) TextSpan(
                                         text: '★ ${p.rating}',
                                         style: const TextStyle(
                                             color: _gold,
@@ -441,7 +441,7 @@ class _MostLovedSectionState extends State<MostLovedSection>
                                       ),
                                       if (p.soldToday > 0)
                                         TextSpan(
-                                            text: ' · ${p.soldToday} sold today'),
+                                            text: '${p.rating > 0 ? ' · ' : ''}${p.soldToday} sold today'),
                                     ],
                                   ),
                                   style: GoogleFonts.poppins(

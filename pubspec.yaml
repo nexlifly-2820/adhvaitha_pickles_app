@@ -51,6 +51,8 @@ flutter:
     - assets/images/
     - assets/spice_widget.html
     - assets/category_turntable.html
+    - assets/pantry_3d.html
+    - assets/three.min.js
 
 flutter_launcher_icons:
   android: true
