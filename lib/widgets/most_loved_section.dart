@@ -317,7 +317,7 @@ class _MostLovedSectionState extends State<MostLovedSection>
             ),
             Column(
               children: [
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 // Header
                 AnimatedBuilder(
                   animation: _loop,
@@ -362,10 +362,10 @@ class _MostLovedSectionState extends State<MostLovedSection>
                       ],
                     ),
                     style: GoogleFonts.fraunces(
-                        fontSize: 27, fontWeight: FontWeight.w600),
+                        fontSize: 24, fontWeight: FontWeight.w600),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 6),
                 // Spotlight
                 Stack(
                   alignment: Alignment.center,
@@ -379,7 +379,8 @@ class _MostLovedSectionState extends State<MostLovedSection>
                         HapticFeedback.selectionClick();
                         _go(v < 0 ? (_cur + 1) % _p.length : (_cur - 1 + _p.length) % _p.length, user: true);
                       },
-                      child: _spotlight(),
+                      // same spotlight, drawn a little smaller so the whole section fits on one screen
+                      child: SizedBox(height: 206, child: FittedBox(fit: BoxFit.contain, child: _spotlight())),
                     ),
                     // ‹ › arrows to change product
                     if (_p.length > 1)
@@ -396,7 +397,7 @@ class _MostLovedSectionState extends State<MostLovedSection>
                       ),
                   ],
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: 8),
                 // Info
                 GestureDetector(
                   onTap: () => _openProductDetail(p),
@@ -410,13 +411,15 @@ class _MostLovedSectionState extends State<MostLovedSection>
                         child: Transform.translate(
                           offset: Offset(0, 24 * (1 - t)),
                           child: SizedBox(
-                            height: 86,
+                            height: 74,
                             child: Column(
                               children: [
                                 Text(
                                   p.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.fraunces(
-                                      fontSize: 28, color: Colors.white),
+                                      fontSize: 23, color: Colors.white),
                                 ),
                                 Text(
                                   p.tagline,
@@ -426,7 +429,7 @@ class _MostLovedSectionState extends State<MostLovedSection>
                                     color: const Color(0xFFFFCF9A),
                                   ),
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 3),
                                 Text.rich(
                                   TextSpan(
                                     children: [
@@ -457,7 +460,7 @@ class _MostLovedSectionState extends State<MostLovedSection>
                 if (v != null) _buyBar(p, v, vi),
                 // Rail
                 if (_p.length > 1) _railView(),
-                const SizedBox(height: 18),
+                const SizedBox(height: 10),
               ],
             ),
           ],

@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:math' as math;
 import 'shop_settings.dart';
 import 'image_util.dart';
-import 'widgets/deal_cards.dart' show cutoutAsset;
+import 'widgets/deal_cards.dart' show cutoutAsset, bowlImage;
 
 class SearchPage extends StatefulWidget {
   final bool autoListen;
@@ -512,7 +512,7 @@ class _SearchPageState extends State<SearchPage> {
     final fallback = Container(width: 60, height: 60, color: Colors.grey.shade50, child: const Icon(Icons.image_not_supported_outlined, color: Colors.grey, size: 20));
     final cut = name.isNotEmpty ? cutoutAsset(name) : null;
     if (cut != null) {
-      return Container(color: const Color(0xFFFFF8EE), padding: const EdgeInsets.all(3), child: Image.asset(cut, width: 60, height: 60, fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback));
+      return Container(color: const Color(0xFFFFF8EE), padding: const EdgeInsets.all(3), child: bowlImage(cut, width: 60, height: 60, fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback));
     }
     if (path.trim().isEmpty) return fallback;
     return buildSmartImage(path, width: 60, height: 60, fit: BoxFit.cover, errorWidget: fallback);
