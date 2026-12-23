@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'api_service.dart';
-import 'user_manager.dart';
+import 'address_book.dart';
 
 class SavedAddress {
   final String id;
@@ -43,27 +42,27 @@ class AddressManager extends ChangeNotifier {
   List<SavedAddress> get addresses => _addresses;
 
   Future<void> fetchAddresses() async {
-    final uid = UserManager().currentUserId;
-    
     try {
-      final rawAddresses = await ApiService.getUserAddresses(uid);
-      if (rawAddresses.isNotEmpty) {
+      // the customer's own saved addresses (AddressBook → /api/me/addresses, login required)
+      await AddressBook().ensureLoaded();
+      final List<DeliveryAddress> saved = AddressBook().addresses;
+      if (saved.isNotEmpty) {
         _addresses.clear();
-        for (var data in rawAddresses) {
+        for (final DeliveryAddress a in saved) {
           _addresses.add(SavedAddress(
-            id: data['id']?.toString() ?? DateTime.now().toString(),
-            title: data['title']?.toString() ?? 'Address',
-            fullName: data['full_name']?.toString() ?? data['fullName']?.toString() ?? '',
-            phone: data['phone']?.toString() ?? '',
-            secondaryPhone: data['secondary_phone']?.toString() ?? data['secondaryPhone']?.toString() ?? '',
-            pincode: data['pincode']?.toString() ?? '',
-            city: data['city']?.toString() ?? '',
-            state: data['state']?.toString() ?? '',
-            houseNo: data['house_no']?.toString() ?? data['houseNo']?.toString() ?? '',
-            area: data['area']?.toString() ?? '',
-            addressType: data['address_type']?.toString() ?? data['addressType']?.toString() ?? 'Home',
-            isDefault: data['isDefault'] == true || data['is_default'] == true,
-            fullAddress: data['fullAddress']?.toString() ?? data['full_address']?.toString() ?? '',
+            id: a.id,
+            title: a.label,
+            fullName: a.name,
+            phone: a.phone,
+            secondaryPhone: a.altPhone,
+            pincode: a.pincode,
+            city: a.city,
+            state: a.state,
+            houseNo: a.house,
+            area: a.road,
+            addressType: a.label,
+            isDefault: a.isDefault,
+            fullAddress: a.line,
           ));
         }
         notifyListeners();

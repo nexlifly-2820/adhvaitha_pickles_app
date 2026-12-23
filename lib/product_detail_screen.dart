@@ -40,6 +40,7 @@ import 'shop_catalog.dart';
 import 'new_look_images.dart';
 import 'widgets/delivery_check.dart';
 import 'widgets/reviews_letters_section.dart' show showWriteToAmmaSheet;
+import 'widgets/emoji_icon.dart';
 
 const _red = Color(0xFF9E1424), _ink = Color(0xFF2A1A12), _muted = Color(0xFF8A7660), _bg = Color(0xFFFBF6EF);
 const _green = Color(0xFF1E7A46), _line = Color(0xFFEFE4D2), _faint = Color(0xFFA88B68);
@@ -154,7 +155,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           name: name,
           description: '${j['description'] ?? j['tagline'] ?? ''}',
           weightPriceMap: w.isEmpty ? <String, double>{'250g': 0} : w,
-          rating: 4.8,
+          rating: 0.0,
           image: img,
           color: const Color(0xFFB8321E),
           category: '${j['category'] ?? 'Specials'}',
@@ -222,7 +223,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       for (final Map<String, dynamic> b in builtIn) {
         if ('${b['name']}'.toLowerCase() == name.toLowerCase()) return '${b['emoji']}';
       }
-      return '🌿';
+      return '';
     }
     final List<Map<String, dynamic>> ings = sc != null && sc['ingredients'] is List
         ? <Map<String, dynamic>>[
@@ -261,9 +262,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       'features': features,
       'ingredients': ings.isNotEmpty ? ings : <Map<String, dynamic>>[],
       'journey': <Map<String, dynamic>>[
-        <String, dynamic>{'icon': '📍', 'label': 'Origin', 'title': txt('origin', info.origin), 'text': 'Ingredients from trusted local farms'},
-        <String, dynamic>{'icon': kind == 'pickle' ? '☀️' : kind == 'podi' ? '🪨' : kind == 'snack' ? '🔥' : '🧈', 'label': 'Process', 'title': txt('process', info.process), 'text': txt('processText', info.processText)},
-        <String, dynamic>{'icon': '🗓️', 'label': 'Shelf life', 'title': txt('shelfLife', info.shelfLife), 'text': txt('storage', info.storage)},
+        <String, dynamic>{'icon': 'pin', 'label': 'Origin', 'title': txt('origin', info.origin), 'text': 'Ingredients from trusted local farms'},
+        <String, dynamic>{'icon': kind == 'pickle' ? 'sun' : kind == 'podi' ? 'stone' : kind == 'snack' ? 'fire' : 'butter', 'label': 'Process', 'title': txt('process', info.process), 'text': txt('processText', info.processText)},
+        <String, dynamic>{'icon': 'calendar', 'label': 'Shelf life', 'title': txt('shelfLife', info.shelfLife), 'text': txt('storage', info.storage)},
       ],
       'artisan': <String, dynamic>{'name': stx('artisanName', 'Ambhujakshi Amma'), 'since': stx('artisanSince', 'Home-style cooking at our Deshmukhi kitchen'), 'quote': '${st['artisanQuote'] ?? ''}'.trim().isNotEmpty ? '${st['artisanQuote']}' : info.quote, 'photo': stx('artisanPhoto', 'assets/images/ing_amma.png')},
       'recipes': <dynamic>[],
@@ -281,12 +282,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     "id": "101",
     "name": "Bellam Avakaya Pickle",
     "categoryLabel": "Pickles Special",
-    "rating": 4.8,
-    "reviewCount": 248,
-    "soldText": "1K+ sold",
+    "rating": 0,
+    "reviewCount": 0,
+    "soldText": "",
     "spice": 3,
     "spiceLabel": "Hot",
-    "viewersToday": 14,
+    "viewersToday": 0,
     "photos": [
       {
         "url": "assets/images/bellam_avakaya_sweet_jaggery_mango_pickle.jpg",
@@ -309,8 +310,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       { "name": "Guntur Chilli", "image": "assets/images/chilli.png" }
     ],
     "journey": [
-      { "icon": "📍", "label": "Origin", "title": "Guntur farms", "text": "Sourced from the finest local farms" },
-      { "icon": "☀️", "label": "Process", "title": "Sun-dried", "text": "Cured under the sun for 21 days" }
+      { "icon": "pin", "label": "Origin", "title": "Guntur farms", "text": "Sourced from the finest local farms" },
+      { "icon": "sun", "label": "Process", "title": "Sun-dried", "text": "Cured under the sun for 21 days" }
     ],
     "artisan": {
       "name": "Lakshmi Amma",
@@ -405,7 +406,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           _LivingGallery(photos: _photos, videoUrl: p['videoUrl'] ?? '', onVideo: widget.onPlayVideo),
           if ((p['viewersToday'] ?? 0) > 0) ...[
             const SizedBox(height: 12),
-            _chip('${p['viewersToday']} people viewed this today', const Color(0xFFFFF4DC), const Color(0xFF8A5A10)),
+            _chip('${p['viewersToday']} views today', const Color(0xFFFFF4DC), const Color(0xFF8A5A10)),
           ],
           const SizedBox(height: 10),
           Row(children: [_chip((p['categoryLabel'] ?? '').toString().toUpperCase(), const Color(0xFFE6F4EC), _green, small: true)]),
@@ -584,17 +585,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ],
       );
 
-  /// Clean icons for "Behind the jar" (admin may still send emojis — they are mapped here).
+  /// Clean icons for "Behind the jar" (the admin may still send emojis; emojiKey turns them into words).
   static IconData _journeyIcon(String icon, String label) {
     final String l = label.toLowerCase();
-    if (icon.contains('📍') || l.contains('origin')) return Icons.place_outlined;
-    if (icon.contains('☀') || icon.contains('🔥') || icon.contains('🪨') || icon.contains('🧈') || l.contains('process')) {
-      if (icon.contains('🔥')) return Icons.local_fire_department_outlined;
-      if (icon.contains('🪨')) return Icons.radio_button_checked_rounded;
-      if (icon.contains('🧈')) return Icons.water_drop_outlined;
+    final String k = emojiKey(icon);
+    if (k == 'pin' || l.contains('origin')) return Icons.place_outlined;
+    if (k == 'sun' || k == 'fire' || k == 'stone' || k == 'butter' || l.contains('process')) {
+      if (k == 'fire') return Icons.local_fire_department_outlined;
+      if (k == 'stone') return Icons.radio_button_checked_rounded;
+      if (k == 'butter') return Icons.water_drop_outlined;
       return Icons.wb_sunny_outlined;
     }
-    if (icon.contains('🗓') || icon.contains('📅') || l.contains('shelf')) return Icons.event_available_outlined;
+    if (k == 'calendar' || l.contains('shelf')) return Icons.event_available_outlined;
     return Icons.check_circle_outline_rounded;
   }
 

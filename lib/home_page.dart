@@ -62,6 +62,7 @@ import 'widgets/category_strip.dart';
 import 'widgets/recently_viewed_section.dart';
 import 'recently_viewed_store.dart';
 import 'product_lookup.dart';
+import 'widgets/emoji_icon.dart';
 
 class HomePage extends StatefulWidget {
   /// set by the home screen: bottom bar → tap Home again → smooth scroll to top
@@ -675,12 +676,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     'Search "idli podi"',
                   ],
                   categories: const [
-                    HeaderCategory('All', '🛍️'),
-                    HeaderCategory('Pickles', '🫙'),
-                    HeaderCategory('Snacks', '🥨', badge: 'New'),
-                    HeaderCategory('Sweets', '🍬'),
-                    HeaderCategory('Podis', '🌶️'),
-                    HeaderCategory('Combos', '🎁'),
+                    HeaderCategory('All', 'assets/images/cat_all.png'),
+                    HeaderCategory('Pickles', 'assets/images/cat_pickles.png'),
+                    HeaderCategory('Snacks', 'assets/images/cat_snacks.png', badge: 'New'),
+                    HeaderCategory('Sweets', 'assets/images/cat_sweets.png'),
+                    HeaderCategory('Podis', 'assets/images/cat_podis.png'),
+                    HeaderCategory('Combos', 'assets/images/cat_combos.png'),
                   ],
                   selectedCategory: _selectedCategoryIndex,
                   showCategories: false, // categories now live in the white strip below
@@ -1061,7 +1062,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    'Good Afternoon 👋',
+                    'Good Afternoon',
                     style: GoogleFonts.poppins(
                       color: const Color(0xFF6B7280),
                       fontSize: 11,
@@ -1174,11 +1175,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   Widget _buildCategoryChips() {
     final categories = [
-      {'label': 'Mango', 'emoji': '🥭'},
-      {'label': 'Chicken', 'emoji': '🍗'},
-      {'label': 'Spicy', 'emoji': '🌶️'},
-      {'label': 'Snacks', 'emoji': '🍟'},
-      {'label': 'Dry Fruits', 'emoji': '🥜'},
+      {'label': 'Mango', 'emoji': 'mango'},
+      {'label': 'Chicken', 'emoji': 'chicken'},
+      {'label': 'Spicy', 'emoji': 'chilli'},
+      {'label': 'Snacks', 'emoji': 'snack'},
+      {'label': 'Dry Fruits', 'emoji': 'nuts'},
     ];
 
     return Padding(
@@ -1219,7 +1220,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(cat['emoji']!, style: const TextStyle(fontSize: 14)),
+                    EmojiIcon(cat['emoji']!, size: 15),
                     const SizedBox(width: 8),
                     Text(
                       cat['label']!,
@@ -3949,7 +3950,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       elevation: 0,
                     ),
                     child: Text(
-                      'START BUILDING BOX 🎁',
+                      'START BUILDING BOX',
                       style: GoogleFonts.poppins(
                         fontWeight: FontWeight.w900,
                         fontSize: 13,
@@ -5388,9 +5389,9 @@ class _SweetProductCardState extends State<_SweetProductCard> {
   }
 
   String _getSweetBadge(int idx, String name) {
-    if (idx == 0 || name.contains('Dry Fruits')) return '👑 Bestseller';
-    if (idx == 1 || name.contains('Gondh')) return '🍃 Traditional';
-    return '🍃 Pure Ghee';
+    if (idx == 0 || name.contains('Dry Fruits')) return 'Bestseller';
+    if (idx == 1 || name.contains('Gondh')) return 'Traditional';
+    return 'Pure Ghee';
   }
 
   @override
@@ -6298,9 +6299,9 @@ class _PremiumProductCardState extends State<_PremiumProductCard> {
                           // Trust Badges
                           Row(
                             children: [
-                              const Text('🍃 100% Natural', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Color(0xFF1B1B1B))),
+                              const Text('100% Natural', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Color(0xFF1B1B1B))),
                               Text('  |  ', style: TextStyle(fontSize: 8, color: Colors.grey.shade400)),
-                              const Text('🥣 No Preservatives', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Color(0xFF1B1B1B))),
+                              const Text('No Preservatives', style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Color(0xFF1B1B1B))),
                             ],
                           ),
                         ],

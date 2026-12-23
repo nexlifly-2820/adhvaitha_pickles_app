@@ -43,25 +43,14 @@ class OrderManager extends ChangeNotifier {
   }
 
   Future<void> fetchOrders({bool showLoading = true}) async {
-    final userId = UserManager().currentUserId;
-
     if (showLoading && _orders.isEmpty) {
       _isLoading = true;
       notifyListeners();
     }
 
     try {
-      final rawOrders = await ApiService.getUserOrders(userId);
-      if (rawOrders.isNotEmpty) {
-        final fetchedOrders = rawOrders.map((json) => _mapJsonToOrder(json)).toList();
-        final existingIds = _orders.map((o) => o.id).toSet();
-        for (var fo in fetchedOrders) {
-          if (!existingIds.contains(fo.id)) {
-            _orders.add(fo);
-          }
-        }
-        _orders.sort((a, b) => b.date.compareTo(a.date));
-      }
+      // this customer's own orders from the admin (login required)
+      await mergeServerOrders();
     } catch (e) {
       print('Error fetching orders: $e');
     } finally {

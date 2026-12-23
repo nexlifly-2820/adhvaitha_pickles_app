@@ -17,6 +17,7 @@ import 'order_placed_screen.dart';
 import 'order_details_screen.dart';
 import '../navigation_util.dart';
 import '../user_manager.dart';
+import '../widgets/emoji_icon.dart';
 
 Color _hex(String? s, [Color fb = const Color(0xFFE85A4F)]) {
   if (s == null || s.isEmpty) return fb;
@@ -105,12 +106,12 @@ class OrdersSettings {
         tipsLabel = 'WHILE YOU WAIT',
         noteSign = 'Amma',
         steps = const [
-          StepDef('Placed', '🛒'),
-          StepDef('Kitchen', '👩‍🍳'),
-          StepDef('Sealed', '🏺'),
-          StepDef('Shipped', '🚚'),
-          StepDef('Out today', '🛵'),
-          StepDef('Delivered', '🏡'),
+          StepDef('Placed', 'cart'),
+          StepDef('Kitchen', 'chef'),
+          StepDef('Sealed', 'box'),
+          StepDef('Shipped', 'truck'),
+          StepDef('Out today', 'scooter'),
+          StepDef('Delivered', 'home'),
         ];
 }
 
@@ -293,7 +294,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       } else {
         msg = 'If you paid online, the refund reaches your bank in 5–7 working days';
       }
-      return (note: 'This order was cancelled. Hope to cook for you again soon 🙏', message: msg);
+      return (note: 'This order was cancelled. Hope to cook for you again soon', message: msg);
     }
     if (isDelivered) {
       final DateTime at = DateTime.tryParse('${info['deliveredAt'] ?? ''}')?.toLocal() ?? o.date;
@@ -302,17 +303,17 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       if (info['deliveredAt'] != null && '${info['deliveredAt']}'.isNotEmpty && hoursLeft > 0 && info['issue'] == null) {
         msg += ' · Report damage within ${hoursLeft}h';
       }
-      return (note: 'Hope every spoonful tastes like home 💛', message: msg);
+      return (note: 'Hope every spoonful tastes like home', message: msg);
     }
     if (outToday) {
-      return (note: 'Your jars are almost home 🛵', message: via.isEmpty ? 'Arriving today' : 'Arriving today · $via');
+      return (note: 'Your jars are almost home', message: via.isEmpty ? 'Arriving today' : 'Arriving today · $via');
     }
     if (o.status.toLowerCase().contains('ship')) {
       final String eta = o.estimatedDelivery != null ? ' · Expected ${_day(o.estimatedDelivery!)}' : '';
-      return (note: 'Your jars are on the way, packed safe 🚚', message: via.isEmpty ? 'On the way$eta' : 'On the way · $via');
+      return (note: 'Your jars are on the way, packed safe', message: via.isEmpty ? 'On the way$eta' : 'On the way · $via');
     }
     return (
-      note: 'Amma is packing your homemade delicacies with extra love 💛',
+      note: 'Amma is packing your homemade delicacies with extra love',
       message: 'Estimated delivery: ${o.estimatedDelivery != null ? _day(o.estimatedDelivery!) : "in 3-5 days"}',
     );
   }
@@ -329,7 +330,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       ).timeout(const Duration(seconds: 10));
       if (!mounted) return;
       if (r.statusCode == 200) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Thank you! Your rating reached Amma 💛'), duration: Duration(seconds: 2)));
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Thank you! Your rating reached Amma'), duration: Duration(seconds: 2)));
       } else {
         String msg = 'Could not save your rating. Please try again';
         try { msg = '${(jsonDecode(r.body) as Map)['error'] ?? msg}'; } catch (_) {}
@@ -381,7 +382,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                       ),
                     ),
                     const Spacer(),
-                    const Text('🛍️', style: TextStyle(fontSize: 20)),
+                    const Icon(Icons.shopping_bag_rounded, size: 22, color: _orange),
                   ],
                 ),
               ),
@@ -1565,10 +1566,7 @@ class _Tracker extends StatelessWidget {
                                       .33, .33, .33, 0, 0,
                                       0, 0, 0, 1, 0
                                     ]),
-                              child: Text(
-                                steps[i].icon,
-                                style: const TextStyle(fontSize: 18),
-                              ),
+                              child: EmojiIcon(steps[i].icon, size: 19, color: i < step ? _green : _orange),
                             ),
                           ),
                         ),

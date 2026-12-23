@@ -79,7 +79,7 @@ class _Flight {
 class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStateMixin {
   // settings
   String _eyebrow = 'BUILD YOUR BOX', _t1 = "Amma's", _t2 = 'Combo Box', _boxLabel = "Amma's Combo";
-  String _lidText = 'Made with love,\npacked by Amma', _tagText = 'For you, with love 💛';
+  String _lidText = 'Made with love,\npacked by Amma', _tagText = 'For you, with love';
   int _jars = 4;
   List<String> _sizes = <String>[];
   List<ComboTier> _tiers = <ComboTier>[];
@@ -158,7 +158,7 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
         "titleAccent": "Combo Box",
         "boxLabel": "Amma's Combo",
         "lidText": "Made with love,\npacked by Amma",
-        "tagText": "For you, with love 💛",
+        "tagText": "For you, with love",
         "jars": 4,
         "sizes": ["250g", "500g", "1kg"],
         "tiers": [
@@ -365,7 +365,7 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
       _doSeal();
     } else if (_pctFor(_n) > _pctFor(before)) {
       final double next = _pctFor(_n + 1);
-      _say(next > _pctFor(_n) ? '🎉 ${_pctFor(_n).toStringAsFixed(0)}% off · one more jar for ${next.toStringAsFixed(0)}%!' : '🎉 ${_pctFor(_n).toStringAsFixed(0)}% off unlocked');
+      _say(next > _pctFor(_n) ? '${_pctFor(_n).toStringAsFixed(0)}% off · one more jar for ${next.toStringAsFixed(0)}%!' : '${_pctFor(_n).toStringAsFixed(0)}% off unlocked');
     }
   }
 
@@ -393,7 +393,7 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
     Future<void>.delayed(const Duration(milliseconds: 1800), () {
       if (!mounted || !_sealed) return;
       HapticFeedback.heavyImpact();
-      _say('Box packed! You save ${_rs(_off)} 🎁');
+      _say('Box packed! You save ${_rs(_off)}');
     });
   }
 
@@ -438,7 +438,7 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
         return;
       }
       HapticFeedback.mediumImpact();
-      _say('Box added to cart 🎁');
+      _say('Box added to cart');
       setState(() => _adding = false);
       widget.onAdded?.call();
     } catch (_) {
@@ -921,7 +921,7 @@ class _ComboBoxScreenState extends State<ComboBoxScreen> with TickerProviderStat
     final double pct = _pctFor(_n);
     final String sub = _n < (_tiers.isEmpty ? 1 : _tiers.first.jars)
         ? 'add ${_tiers.isEmpty ? _jars : _tiers.first.jars} to start saving'
-        : (_n >= _jars ? 'max saving unlocked 🎉' : '${pct.toStringAsFixed(0)}% off unlocked');
+        : (_n >= _jars ? 'max saving unlocked' : '${pct.toStringAsFixed(0)}% off unlocked');
     return Stack(
       clipBehavior: Clip.none,
       children: <Widget>[

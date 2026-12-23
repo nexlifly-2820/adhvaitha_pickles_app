@@ -25,6 +25,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../user_manager.dart';
 import '../support_info.dart';
+import '../widgets/emoji_icon.dart';
 
 double _n(dynamic v) => (v as num?)?.toDouble() ?? 0;
 String _rs(double v) => '₹${v.toStringAsFixed(v % 1 == 0 ? 0 : 2)}';
@@ -178,7 +179,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Live delivery tracking updated! 🛵'),
+          content: Text('Live delivery tracking updated!'),
           duration: Duration(seconds: 1),
           behavior: SnackBarBehavior.floating,
         ),
@@ -260,12 +261,12 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                     : 'in_kitchen',
         "statusLabel": match.status.toUpperCase(),
         "headline": statusLower.contains('deliver')
-            ? 'Delivered with <em>love</em> 💛'
+            ? 'Delivered with <em>love</em>'
             : isCancelled
                 ? 'Order <em>cancelled</em>'
                 : isShipped
-                    ? 'On the <em>way</em> 🚚'
-                    : 'Amma is <em>cooking</em> 🍲',
+                    ? 'On the <em>way</em>'
+                    : 'Amma is <em>cooking</em>',
         "etaText": statusLower.contains('deliver')
             ? 'Delivered on ${_dayMonth(match.estimatedDelivery ?? match.date)}'
             : 'Estimated delivery by ${_dayMonth(match.estimatedDelivery ?? match.date.add(const Duration(days: 4)))}',
@@ -381,15 +382,15 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         "tip": "Store in a cool dry glass jar and use a clean dry spoon every time."
       },
       "actions": [
-        {"key": "invoice", "label": "Download Bill", "icon": "📄", "color": "#EAF3EE"},
-        {"key": "chat", "label": "Kitchen Chat", "icon": "💬", "color": "#FFF0E0"},
+        {"key": "invoice", "label": "Download Bill", "icon": "bill", "color": "#EAF3EE"},
+        {"key": "chat", "label": "Kitchen Chat", "icon": "chat", "color": "#FFF0E0"},
         if (trackingUrl.isNotEmpty && !isCancelled)
-          {"key": "track", "label": "Track Parcel", "icon": "🚚", "color": "#EAF0FF"},
+          {"key": "track", "label": "Track Parcel", "icon": "truck", "color": "#EAF0FF"},
         if (canCancel)
-          {"key": "cancel", "label": "Cancel Order", "icon": "❌", "color": "#FDE8EA"},
+          {"key": "cancel", "label": "Cancel Order", "icon": "cancel", "color": "#FDE8EA"},
         if (canReport)
-          {"key": "report", "label": "Report Damage", "icon": "📷", "color": "#FFF4E0"},
-        {"key": "share", "label": "Share Order", "icon": "📤", "color": "#E8F0FF"}
+          {"key": "report", "label": "Report Damage", "icon": "camera", "color": "#FFF4E0"},
+        {"key": "share", "label": "Share Order", "icon": "share", "color": "#E8F0FF"}
       ]
     };
 
@@ -594,7 +595,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       ).timeout(const Duration(seconds: 12));
       if (!mounted) return;
       if (r.statusCode == 200) {
-        if (!_rateThanked) _toast('Thank you! Amma got your rating 💛');
+        if (!_rateThanked) _toast('Thank you! Amma got your rating');
         _rateThanked = true;
       } else if (r.statusCode == 401) {
         _toast('Please log in again to save your rating');
@@ -635,7 +636,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     }
     await Future.delayed(const Duration(milliseconds: 500));
     _toast(
-        '🛒 ${d.items.length} item${d.items.length == 1 ? '' : 's'} added to cart again');
+        '${d.items.length} item${d.items.length == 1 ? '' : 's'} added to cart again');
   }
 
   void _toast(String msg) {
@@ -1120,7 +1121,7 @@ class _StatusCardState extends State<_StatusCard>
                     ],
                   ),
                   child: done
-                      ? const Text('🎉', style: TextStyle(fontSize: 28))
+                      ? const Icon(Icons.celebration_rounded, color: _orange, size: 30)
                       : const Icon(Icons.close_rounded, color: _red, size: 30),
                 ),
               ),
@@ -1874,7 +1875,7 @@ class _Freshness extends StatelessWidget {
                 color: const Color(0xFFFBF6EC),
                 borderRadius: BorderRadius.circular(12)),
             child: Text(
-              '🥄  ${f['tip']}',
+              '${f['tip']}',
               style: GoogleFonts.poppins(
                   fontSize: 11, color: const Color(0xFF5A4636)),
             ),
@@ -1975,7 +1976,7 @@ class _DeliveryState extends State<_Delivery>
               decoration: BoxDecoration(
                   color: const Color(0xFFEAF3EE),
                   borderRadius: BorderRadius.circular(12)),
-              child: const Text('🏡', style: TextStyle(fontSize: 16)),
+              child: const Icon(Icons.home_rounded, size: 19, color: _okGreen),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -2048,22 +2049,25 @@ class _MapPainter extends CustomPainter {
     for (double d = (t * 12 * 10) % 12; d < m.length; d += 12) {
       c.drawPath(m.extractPath(d, d + 6), dash);
     }
-    void emoji(String e, Offset at, double size) {
+    // icons drawn as text from the icon font
+    void icon(IconData ic, Offset at, double size, Color color) {
       final tp = TextPainter(
-          text: TextSpan(text: e, style: TextStyle(fontSize: size)),
+          text: TextSpan(
+              text: String.fromCharCode(ic.codePoint),
+              style: TextStyle(fontSize: size, fontFamily: ic.fontFamily, package: ic.fontPackage, color: color, height: 1)),
           textDirection: TextDirection.ltr)
         ..layout();
       tp.paint(c, at - Offset(tp.width / 2, tp.height));
     }
 
     final bob = math.sin(t * math.pi * 8) * 2;
-    emoji('🏪', Offset(40 * sx, 84 * sy + bob), 22);
-    emoji('🏠', Offset(322 * sx, 46 * sy - bob), 22);
+    icon(Icons.storefront_rounded, Offset(40 * sx, 84 * sy + bob), 24, _green);
+    icon(Icons.home_rounded, Offset(322 * sx, 46 * sy - bob), 24, _orange);
     if (moving) {
       final k = (t / .8).clamp(0.0, 1.0);
       final tan =
           m.getTangentForOffset(m.length * Curves.easeInOut.transform(k));
-      if (tan != null) emoji('🛵', tan.position + const Offset(0, 10), 18);
+      if (tan != null) icon(Icons.delivery_dining_rounded, tan.position + const Offset(0, 10), 22, _red);
     }
   }
 
@@ -2144,13 +2148,13 @@ class _Bill extends StatelessWidget {
           ),
         ),
         if (saved > 0)
-          _SavedStrip(text: '🎉 You saved ${_rs(saved)} on this order'),
+          _SavedStrip(text: 'You saved ${_rs(saved)} on this order'),
         if ((b['payment'] ?? '').toString().isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Row(
               children: [
-                Text('💳 Paid via ',
+                Text('Paid via ',
                     style: GoogleFonts.poppins(fontSize: 11, color: _muted)),
                 Text(b['payment'],
                     style: GoogleFonts.poppins(
@@ -2304,8 +2308,7 @@ class _Actions extends StatelessWidget {
                               const Color(0xFFEAF3EE)),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Text('${actions[i]['icon'] ?? '•'}',
-                            style: const TextStyle(fontSize: 15)),
+                        child: Icon(_actionIcon(actions[i]), size: 17, color: _actionTone('${actions[i]['key'] ?? ''}')),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -2517,7 +2520,7 @@ class _Proof extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: url.isEmpty
-                      ? const Text('📦', style: TextStyle(fontSize: 30))
+                      ? const Icon(Icons.inventory_2_rounded, size: 32, color: Color(0xFFB08D57))
                       : buildSmartImage(url,
                           width: 84, height: 84, fit: BoxFit.cover),
                 ),
@@ -2737,7 +2740,7 @@ class _RefundState extends State<_Refund> with SingleTickerProviderStateMixin {
                 borderRadius: BorderRadius.circular(12)),
             child: Text.rich(
               TextSpan(children: [
-                const TextSpan(text: '📝 Reason: '),
+                const TextSpan(text: 'Reason: '),
                 TextSpan(
                     text: '${widget.r['reason']}',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -3223,4 +3226,42 @@ Map<String, dynamic> _addr(String raw) {
     'line': line.isNotEmpty ? line : 'Address not available',
     'phone': phone.isNotEmpty ? (phone.startsWith('+') ? phone : '+91 $phone') : '',
   };
+}
+
+// Icons for the order action buttons (picked by the button's key).
+IconData _actionIcon(dynamic a) {
+  final String k = a is Map ? '${a['key'] ?? ''}' : '';
+  switch (k) {
+    case 'invoice':
+      return Icons.receipt_long_rounded;
+    case 'chat':
+      return Icons.chat_bubble_outline_rounded;
+    case 'track':
+      return Icons.local_shipping_rounded;
+    case 'cancel':
+      return Icons.cancel_outlined;
+    case 'report':
+      return Icons.photo_camera_outlined;
+    case 'share':
+      return Icons.ios_share_rounded;
+  }
+  return iconForEmoji(a is Map ? '${a['icon'] ?? ''}' : '', fallback: Icons.chevron_right_rounded);
+}
+
+Color _actionTone(String k) {
+  switch (k) {
+    case 'invoice':
+      return _okGreen;
+    case 'chat':
+      return _orange;
+    case 'track':
+      return const Color(0xFF2F55B5);
+    case 'share':
+      return const Color(0xFF2F55B5);
+    case 'cancel':
+      return _red;
+    case 'report':
+      return const Color(0xFFB7791F);
+  }
+  return _ink;
 }

@@ -14,6 +14,7 @@ import '../image_util.dart';
 import '../navigation_util.dart';
 import 'order_details_screen.dart';
 import '../order_manager.dart';
+import '../widgets/emoji_icon.dart';
 
 Color _hex(String? h, Color fb) {
   final s = (h ?? '').replaceAll('#', '');
@@ -104,11 +105,11 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen>
           "enabled": true,
           "logo": "assets/images/AMBHUJAKSHI  logo.png",
           "headline": "Order Placed!",
-          "subline": "Amma has started packing with love 💛",
-          "thanks": "Thank you! 💛",
+          "subline": "Amma has started packing with love",
+          "thanks": "Thank you!",
           "printerLabel": "AMBHUJAKSHI KITCHEN",
           "stampText": "✓ ORDER PLACED",
-          "footer": "Good food brings people together 💛",
+          "footer": "Good food brings people together",
           "showSavings": true,
           "showConfetti": true,
           "showLotus": true,
@@ -476,7 +477,7 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen>
                 top: cy - 30 - 6 * diya,
                 child: Opacity(
                   opacity: diya,
-                  child: const Text('🪔', style: TextStyle(fontSize: 30)),
+                  child: const DiyaLamp(width: 34),
                 ),
               ),
             Positioned(
@@ -535,7 +536,7 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen>
         child: Opacity(
           opacity: _seg(_printer + .03, _printer + .08),
           child: Text(
-            widget.billOnly ? 'Your bill' : _txt('thanks', 'Thank you! 💛'),
+            widget.billOnly ? 'Your bill' : _txt('thanks', 'Thank you!'),
             textAlign: TextAlign.center,
             style: GoogleFonts.fraunces(
               fontSize: 22,
@@ -823,7 +824,7 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen>
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '🎉 You saved ${_rs(saved)} on this order',
+                      'You saved ${_rs(saved)} on this order',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
                         fontSize: 11,
@@ -951,7 +952,7 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen>
               Positioned(
                 left: b.maxWidth * p - 10,
                 top: 4,
-                child: const Text('🛵', style: TextStyle(fontSize: 18)),
+                child: const Icon(Icons.delivery_dining_rounded, size: 21, color: Color(0xFFC2273A)),
               ),
               Positioned(
                 left: 0,

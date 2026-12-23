@@ -16,6 +16,7 @@ import '../product_manager.dart';
 import '../product_lookup.dart';
 import '../app_config_repository.dart';
 import '../image_util.dart';
+import 'emoji_icon.dart';
 
 // ============================ MODELS ============================
 
@@ -82,8 +83,8 @@ class SweetsData {
     this.title = 'Traditional sweets,',
     this.titleAccent = 'timeless joy',
     this.subtitle = 'Pure ghee. Jaggery. Just like Ammamma made.',
-    this.giftTag = '🎁 Gift box available',
-    this.badges = const ['🧈 Pure desi ghee', 'No preservatives'],
+    this.giftTag = 'Gift box available',
+    this.badges = const ['Pure desi ghee', 'No preservatives'],
     this.intervalMs = 2800,
     this.products = const [],
   });
@@ -96,8 +97,8 @@ class SweetsData {
       title: s['title'] ?? 'Traditional sweets,',
       titleAccent: s['titleAccent'] ?? 'timeless joy',
       subtitle: s['subtitle'] ?? 'Pure ghee. Jaggery. Just like Ammamma made.',
-      giftTag: s['giftTag'] ?? '🎁 Gift box available',
-      badges: ((s['badges'] ?? ['🧈 Pure desi ghee', 'No preservatives']) as List)
+      giftTag: s['giftTag'] ?? 'Gift box available',
+      badges: ((s['badges'] ?? ['Pure desi ghee', 'No preservatives']) as List)
           .map((e) => '$e')
           .take(3)
           .toList(),
@@ -1061,15 +1062,15 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
     titleAccent: 'timeless joy',
     subtitle: 'Pure ghee. Jaggery. Just like Ammamma made.',
     intervalMs: 2800,
-    badges: ['🧈 Pure desi ghee', 'No preservatives'],
-    giftTag: '🎁 Gift box available',
+    badges: ['Pure desi ghee', 'No preservatives'],
+    giftTag: 'Gift box available',
     products: [
       SwProduct(
         id: 'p1',
         name: 'Sunnunda Laddu',
         tagline: 'roasted urad dal & organic jaggery',
         image: 'assets/images/sweet_sunnunda_laddu.png',
-        tags: ['🧈 Pure Desi Ghee', 'No Sugar'],
+        tags: ['Pure Desi Ghee', 'No Sugar'],
         giftBox: true,
         variants: [
           SwVariant('p1_0', '250g', 199, 220, true),
@@ -1081,7 +1082,7 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
         name: 'Dry Fruits Laddu',
         tagline: 'almonds, cashews, dates & pistachios',
         image: 'assets/images/sweet_dryfruit_laddu.png',
-        tags: ['🥜 Loaded with nuts', 'Energy Rich'],
+        tags: ['Loaded with nuts', 'Energy Rich'],
         giftBox: true,
         variants: [
           SwVariant('p2_0', '250g', 240, 275, true),
@@ -1093,7 +1094,7 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
         name: 'Gondh Laddu',
         tagline: 'edible gum, ghee & wholesome dry fruits',
         image: 'assets/images/sweet_gondh_laddu.png',
-        tags: ['💪 Immunity Boost', 'Winter Special'],
+        tags: ['Immunity Boost', 'Winter Special'],
         giftBox: false,
         variants: [
           SwVariant('p3_0', '250g', 210, 235, true),
@@ -1105,7 +1106,7 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
         name: 'Gulab Jamun Kova',
         tagline: 'rich khoya gulab jamun in cardamom syrup',
         image: 'assets/images/sweet_gulab_jamun.png',
-        tags: ['🍯 Melt in mouth', 'Khoya Made'],
+        tags: ['Melt in mouth', 'Khoya Made'],
         giftBox: false,
         variants: [
           SwVariant('p4_0', '250g', 180, 200, true),
@@ -1117,7 +1118,7 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
         name: 'Kaju Katli',
         tagline: 'pure cashew diamonds with silver leaf',
         image: 'assets/images/sweet_kaju_katli.png',
-        tags: ['✨ Silver Varq', 'Festive Favourite'],
+        tags: ['Silver Varq', 'Festive Favourite'],
         giftBox: true,
         variants: [
           SwVariant('p5_0', '250g', 299, 340, true),
@@ -1129,7 +1130,7 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
         name: 'Ariselu',
         tagline: 'jaggery rice sweets with sesame',
         image: 'assets/images/sweet_ariselu.png',
-        tags: ['🌾 Sankranti Special', 'Pure Jaggery'],
+        tags: ['Sankranti Special', 'Pure Jaggery'],
         giftBox: true,
         variants: [
           SwVariant('p6_0', '250g', 229, 260, true),
@@ -1184,7 +1185,7 @@ class _Diya extends StatelessWidget {
               ),
             ),
           ),
-          const Text('🪔', style: TextStyle(fontSize: 18)),
+          const Positioned(bottom: 2, child: DiyaLamp(width: 26, flame: false)),
         ],
       ),
     );

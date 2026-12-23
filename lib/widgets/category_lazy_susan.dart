@@ -54,7 +54,7 @@ Widget _img(String url, String apiUrl, {double? w, double? h, BoxFit fit = BoxFi
 const Map<String, dynamic> kCategoryFallback = <String, dynamic>{
   'settings': <String, dynamic>{
     'enabled': true, 'eyebrow': 'SHOP BY CATEGORY', 'titleStart': "Spin Amma's", 'titleAccent': 'lazy susan',
-    'hint': '👆 Tap a bowl, a name or swipe to choose', 'products': true,
+    'hint': 'Tap a bowl, a name or swipe to choose', 'products': true,
   },
   'categories': <Map<String, dynamic>>[
     <String, dynamic>{
@@ -273,7 +273,7 @@ class _CategoryLazySusanState extends State<CategoryLazySusan> with TickerProvid
               Center(child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(color: Colors.black.withOpacity(.25), borderRadius: BorderRadius.circular(14)),
-                child: Text(_s['hint'] ?? '👆 Tap a bowl, a name or swipe to choose', style: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
+                child: Text(_s['hint'] ?? 'Tap a bowl, a name or swipe to choose', style: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
               )),
               ],
               _stage(pal.b),

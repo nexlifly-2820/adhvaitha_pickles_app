@@ -566,7 +566,7 @@ class _PotlamCardState extends State<_PotlamCard> with TickerProviderStateMixin 
               duration: const Duration(milliseconds: 220),
               padding: EdgeInsets.symmetric(horizontal: 12 * s, vertical: 7 * s),
               decoration: BoxDecoration(color: _added ? const Color(0xFF2F8A4E) : _kMaroon, borderRadius: BorderRadius.circular(12 * s)),
-              child: Text(_added ? '✓ Added' : '🛒 Add', style: GoogleFonts.poppins(fontSize: 11 * s, fontWeight: FontWeight.w700, color: Colors.white)),
+              child: Text(_added ? '✓ Added' : 'Add', style: GoogleFonts.poppins(fontSize: 11 * s, fontWeight: FontWeight.w700, color: Colors.white)),
             ),
           ),
         ]),

@@ -386,8 +386,8 @@ class _FestivalSectionState extends State<FestivalSection> {
           }
         ],
         "strip": [
-          "🚚 Free Delivery on Festive Combos",
-          "🎁 Free Gift Box on orders above ₹999"
+          "Free Delivery on Festive Combos",
+          "Free Gift Box on orders above ₹999"
         ]
       };
 

@@ -105,12 +105,12 @@ class Product {
     this.stockCount = 100,
     this.isVeg = true,
     this.subCategory = 'Classic',
-    this.viewCount = 42,
-    this.purchaseCount = 15,
+    this.viewCount = 0,
+    this.purchaseCount = 0,
     this.trustBadges = const ['Zero Preservatives', 'Sun-Dried', 'Hand-Sorted', 'Stone-Pounded'],
-    this.artisanName = 'Smt. Annapurna',
+    this.artisanName = 'Ambhujakshi Amma',
     this.artisanImage = 'assets/images/bellam_avakaya_sweet_jaggery_mango_pickle.jpg',
-    this.artisanDescription = 'Our Master Pickle Maker with over 40 years of experience in traditional preservation.',
+    this.artisanDescription = 'Home-style cooking at our Deshmukhi kitchen.',
     this.recipes = const [
       {'title': 'The Coastal Classic', 'instruction': 'Mix with steaming hot rice and a generous dollop of Desi Ghee for the most authentic experience.'},
       {'title': 'Spicy Marinade', 'instruction': 'Use 2 tablespoons as a marinade for grilled prawns or paneer to add a deep, tangy kick.'}

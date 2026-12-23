@@ -56,6 +56,12 @@ class ManagerCartService extends CartService {
     _sync();
   }
 
+  // The cart lives on the phone (CartManager, saved to /api/me/cart), so there is nothing to fetch from /cart.
+  @override
+  Future<void> refresh() async {
+    _sync();
+  }
+
   void _sync() {
     bar.sync(
       count: CartManager().itemCount,

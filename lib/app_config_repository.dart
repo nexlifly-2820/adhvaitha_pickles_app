@@ -698,11 +698,11 @@ class AppConfigRepository {
         'tagline': 'sweet jaggery meets fiery mango',
         'image': 'assets/images/bellam_avakaya_sweet_jaggery_mango_pickle.jpg',
         'colors': ['#F7B733', '#E2722B'],
-        'rating': 4.8,
-        'soldToday': 320,
-        'loves': '2.1k',
+        'rating': 0,
+        'soldToday': 0,
+        'loves': '',
         'spice': 2,
-        'badge': '👑 No.1 this week',
+        'badge': '',
         'variants': [
           {'id': 'v1', 'label': '250g', 'price': 120, 'mrp': 136, 'inStock': true},
           {'id': 'v2', 'label': '500g', 'price': 230, 'mrp': 260, 'inStock': true},
@@ -716,11 +716,11 @@ class AppConfigRepository {
         'tagline': 'authentic gun powder spice blend',
         'image': 'assets/images/special_idli_karam_podi_gun_powder_spice_for_idlis.jpg',
         'colors': ['#8E1B2B', '#5C0A0D'],
-        'rating': 4.9,
-        'soldToday': 280,
-        'loves': '1.8k',
+        'rating': 0,
+        'soldToday': 0,
+        'loves': '',
         'spice': 3,
-        'badge': '🔥 Bestseller',
+        'badge': 'Bestseller',
         'variants': [
           {'id': 'v4', 'label': '200g', 'price': 139, 'mrp': 150, 'inStock': true},
           {'id': 'v5', 'label': '500g', 'price': 320, 'mrp': 350, 'inStock': true}
@@ -733,11 +733,11 @@ class AppConfigRepository {
         'tagline': 'crispy spiral festive savory',
         'image': 'assets/images/karam_janthukalu_murukku_strings_snack.jpg',
         'colors': ['#18453B', '#235D4E'],
-        'rating': 4.7,
-        'soldToday': 195,
-        'loves': '1.4k',
+        'rating': 0,
+        'soldToday': 0,
+        'loves': '',
         'spice': 1,
-        'badge': '✨ Crunchy',
+        'badge': 'Crunchy',
         'variants': [
           {'id': 'v6', 'label': '250g', 'price': 129, 'mrp': 140, 'inStock': true},
           {'id': 'v7', 'label': '500g', 'price': 249, 'mrp': 270, 'inStock': true}
@@ -750,11 +750,11 @@ class AppConfigRepository {
         'tagline': 'roasted urad dal & pure cow ghee',
         'image': 'assets/images/sunnunda_laddu_roasted_urad_dal_laddu.jpg',
         'colors': ['#8B4513', '#B8860B'],
-        'rating': 4.9,
-        'soldToday': 210,
-        'loves': '1.9k',
+        'rating': 0,
+        'soldToday': 0,
+        'loves': '',
         'spice': 0,
-        'badge': '🍯 Ghee Special',
+        'badge': 'Ghee Special',
         'variants': [
           {'id': 'v8', 'label': '250g', 'price': 199, 'mrp': 220, 'inStock': true},
           {'id': 'v9', 'label': '500g', 'price': 380, 'mrp': 420, 'inStock': true}
@@ -767,11 +767,11 @@ class AppConfigRepository {
         'tagline': 'tangy sorrel leaves with garlic',
         'image': 'assets/images/gongura_pickle.png',
         'colors': ['#1E7A46', '#0F3F33'],
-        'rating': 4.9,
-        'soldToday': 245,
-        'loves': '1.6k',
+        'rating': 0,
+        'soldToday': 0,
+        'loves': '',
         'spice': 3,
-        'badge': '🌿 Andhra Pride',
+        'badge': 'Andhra Pride',
         'variants': [
           {'id': 'v10', 'label': '250g', 'price': 130, 'mrp': 145, 'inStock': true},
           {'id': 'v11', 'label': '500g', 'price': 245, 'mrp': 275, 'inStock': true}
@@ -786,7 +786,7 @@ class AppConfigRepository {
       'kicker': "THIS MONTH'S CHAMPIONS",
       'title': 'Best',
       'titleAccent': 'sellers',
-      'subtitle': 'Ranked by real orders from 12,000+ homes',
+      'subtitle': "Favourites from Amma's kitchen",
       'intervalMs': 4000,
       'rows': 3
     },
@@ -794,7 +794,7 @@ class AppConfigRepository {
       {
         'id': 'all',
         'name': 'All',
-        'emoji': '🔥',
+        'emoji': 'fire',
         'items': [
           {
             'id': 'p1',
@@ -803,8 +803,8 @@ class AppConfigRepository {
             'image': 'assets/images/bellam_avakaya_sweet_jaggery_mango_pickle.jpg',
             'price': 120,
             'mrp': 136,
-            'sold': '12K+',
-            'rating': 4.8,
+            'sold': '',
+            'rating': 0,
             'move': 'up',
             'moveBy': 2
           },
@@ -816,7 +816,7 @@ class AppConfigRepository {
             'price': 139,
             'mrp': 150,
             'sold': '9.8K+',
-            'rating': 4.9,
+            'rating': 0,
             'move': 'up',
             'moveBy': 1
           },
@@ -828,7 +828,7 @@ class AppConfigRepository {
             'price': 199,
             'mrp': 220,
             'sold': '8.4K+',
-            'rating': 4.9,
+            'rating': 0,
             'move': 'new',
             'moveBy': 0
           },
@@ -840,7 +840,7 @@ class AppConfigRepository {
             'price': 129,
             'mrp': 140,
             'sold': '6.2K+',
-            'rating': 4.7,
+            'rating': 0,
             'move': 'up',
             'moveBy': 3
           },
@@ -852,7 +852,7 @@ class AppConfigRepository {
             'price': 149,
             'mrp': 165,
             'sold': '5.5K+',
-            'rating': 4.6,
+            'rating': 0,
             'move': 'down',
             'moveBy': 1
           },
@@ -864,7 +864,7 @@ class AppConfigRepository {
             'price': 130,
             'mrp': 145,
             'sold': '7.1K+',
-            'rating': 4.9,
+            'rating': 0,
             'move': 'up',
             'moveBy': 2
           },
@@ -876,7 +876,7 @@ class AppConfigRepository {
             'price': 130,
             'mrp': 150,
             'sold': '6.8K+',
-            'rating': 4.8,
+            'rating': 0,
             'move': 'up',
             'moveBy': 1
           },
@@ -888,7 +888,7 @@ class AppConfigRepository {
             'price': 110,
             'mrp': 130,
             'sold': '8.2K+',
-            'rating': 4.8,
+            'rating': 0,
             'move': 'new',
             'moveBy': 0
           }
@@ -897,7 +897,7 @@ class AppConfigRepository {
       {
         'id': 'pickles',
         'name': 'Pickles',
-        'emoji': '🥭',
+        'emoji': 'mango',
         'items': [
           {
             'id': 'p1',
@@ -906,8 +906,8 @@ class AppConfigRepository {
             'image': 'assets/images/bellam_avakaya_sweet_jaggery_mango_pickle.jpg',
             'price': 120,
             'mrp': 136,
-            'sold': '12K+',
-            'rating': 4.8,
+            'sold': '',
+            'rating': 0,
             'move': 'up',
             'moveBy': 2
           },
@@ -919,7 +919,7 @@ class AppConfigRepository {
             'price': 140,
             'mrp': 160,
             'sold': '7.1K+',
-            'rating': 4.7,
+            'rating': 0,
             'move': 'up',
             'moveBy': 1
           },
@@ -931,7 +931,7 @@ class AppConfigRepository {
             'price': 130,
             'mrp': 145,
             'sold': '5.8K+',
-            'rating': 4.6,
+            'rating': 0,
             'move': '',
             'moveBy': 0
           }
@@ -940,7 +940,7 @@ class AppConfigRepository {
       {
         'id': 'powders',
         'name': 'Powders',
-        'emoji': '🌶️',
+        'emoji': 'podi',
         'items': [
           {
             'id': 'p2',
@@ -950,7 +950,7 @@ class AppConfigRepository {
             'price': 139,
             'mrp': 150,
             'sold': '9.8K+',
-            'rating': 4.9,
+            'rating': 0,
             'move': 'up',
             'moveBy': 1
           },
@@ -962,7 +962,7 @@ class AppConfigRepository {
             'price': 145,
             'mrp': 160,
             'sold': '6.4K+',
-            'rating': 4.8,
+            'rating': 0,
             'move': 'up',
             'moveBy': 2
           },
@@ -974,7 +974,7 @@ class AppConfigRepository {
             'price': 135,
             'mrp': 150,
             'sold': '4.9K+',
-            'rating': 4.7,
+            'rating': 0,
             'move': 'new',
             'moveBy': 0
           }
@@ -983,7 +983,7 @@ class AppConfigRepository {
       {
         'id': 'sweets',
         'name': 'Sweets',
-        'emoji': '🍯',
+        'emoji': 'sweet',
         'items': [
           {
             'id': 'p3',
@@ -993,7 +993,7 @@ class AppConfigRepository {
             'price': 199,
             'mrp': 220,
             'sold': '8.4K+',
-            'rating': 4.9,
+            'rating': 0,
             'move': 'new',
             'moveBy': 0
           },
@@ -1005,7 +1005,7 @@ class AppConfigRepository {
             'price': 299,
             'mrp': 350,
             'sold': '5.2K+',
-            'rating': 5.0,
+            'rating': 0,
             'move': 'up',
             'moveBy': 1
           }
@@ -1014,7 +1014,7 @@ class AppConfigRepository {
       {
         'id': 'snacks',
         'name': 'Snacks',
-        'emoji': '🥨',
+        'emoji': 'snack',
         'items': [
           {
             'id': 'p4',
@@ -1024,7 +1024,7 @@ class AppConfigRepository {
             'price': 129,
             'mrp': 140,
             'sold': '6.2K+',
-            'rating': 4.7,
+            'rating': 0,
             'move': 'up',
             'moveBy': 3
           },
@@ -1036,7 +1036,7 @@ class AppConfigRepository {
             'price': 149,
             'mrp': 165,
             'sold': '5.5K+',
-            'rating': 4.6,
+            'rating': 0,
             'move': 'down',
             'moveBy': 1
           }
@@ -1105,8 +1105,8 @@ class AppConfigRepository {
       'titleAccent': 'timeless joy',
       'subtitle': 'Pure ghee. Jaggery. Just like Ammamma made.',
       'intervalMs': 2800,
-      'badges': ['🧈 Pure desi ghee', 'No preservatives'],
-      'giftTag': '🎁 Gift box available'
+      'badges': ['Pure desi ghee', 'No preservatives'],
+      'giftTag': 'Gift box available'
     },
     'products': [
       {
@@ -1114,7 +1114,7 @@ class AppConfigRepository {
         'name': 'Sunnunda Laddu',
         'tagline': 'roasted urad dal & organic jaggery',
         'image': 'assets/images/sunnunda_laddu_roasted_urad_dal_laddu.jpg',
-        'tags': ['🧈 Pure Desi Ghee', 'No Sugar'],
+        'tags': ['Pure Desi Ghee', 'No Sugar'],
         'giftBox': true,
         'variants': [
           {'id': 'v1', 'label': '250g', 'price': 199, 'mrp': 220, 'inStock': true},
@@ -1126,7 +1126,7 @@ class AppConfigRepository {
         'name': 'Dry Fruits Laddu',
         'tagline': 'almonds, cashews, dates & pistachios',
         'image': 'assets/images/dry_fruits_laddu_premium_dry_fruits_laddu.jpg',
-        'tags': ['🥜 Loaded with nuts', 'Energy Rich'],
+        'tags': ['Loaded with nuts', 'Energy Rich'],
         'giftBox': true,
         'variants': [
           {'id': 'v3', 'label': '250g', 'price': 240, 'mrp': 275, 'inStock': true},
@@ -1138,7 +1138,7 @@ class AppConfigRepository {
         'name': 'Gondh Laddu',
         'tagline': 'edible gum, ghee & wholesome dry fruits',
         'image': 'assets/images/gondh_laddu_edible_gum_laddu.jpg',
-        'tags': ['💪 Immunity Boost', 'Winter Special'],
+        'tags': ['Immunity Boost', 'Winter Special'],
         'giftBox': false,
         'variants': [
           {'id': 'v5', 'label': '250g', 'price': 210, 'mrp': 235, 'inStock': true},
@@ -1150,7 +1150,7 @@ class AppConfigRepository {
         'name': 'Gulab Jamun Kova',
         'tagline': 'rich khoya gulab jamun in cardamom syrup',
         'image': 'assets/images/kova_gulam_jamun_rich_gulab_jamun_sweet.jpg',
-        'tags': ['🍯 Melt in mouth', 'Khoya Made'],
+        'tags': ['Melt in mouth', 'Khoya Made'],
         'giftBox': false,
         'variants': [
           {'id': 'v7', 'label': '250g', 'price': 180, 'mrp': 200, 'inStock': true},
@@ -1168,7 +1168,7 @@ class AppConfigRepository {
         "title": "Fresh ground",
         "titleAccent": "spices",
         "subtitle": "Pounded in stone, the way Ammamma did.",
-        "cardTag": "🪨 STONE-GROUND TODAY"
+        "cardTag": "STONE-GROUND TODAY"
       },
       "products": [
         {
@@ -2427,9 +2427,9 @@ class AppConfigRepository {
       'eyebrow': 'LETTERS FROM HOME',
       'title': 'What families',
       'titleAccent': 'write to Amma',
-      'subtitle': 'Real notes from real kitchens 💌',
+      'subtitle': 'Real notes from real kitchens',
       'seeAllLabel': 'See all',
-      'writeLabel': '✍️ Write to Amma',
+      'writeLabel': 'Write to Amma',
       'ringText': '★ 1.2k REVIEWS ★ MADE WITH LOVE ★ ',
       'wallTop': '#1F6B55',
       'wallMid': '#0F3F33',
@@ -2451,7 +2451,7 @@ class AppConfigRepository {
         'name': 'Siri M.',
         'meta': 'Verified Purchaser · Hyderabad',
         'photoUrl': 'assets/images/bellam_avakaya_sweet_jaggery_mango_pickle.jpg',
-        'photoCaption': 'Opened today! 🏺',
+        'photoCaption': 'Opened today!',
         'stars': 5,
         'verified': true,
         'tagBg': '#FDE8EA',
@@ -2465,7 +2465,7 @@ class AppConfigRepository {
         'name': 'Rajesh V.',
         'meta': 'Verified Purchaser · Bengaluru',
         'photoUrl': 'assets/images/special_idli_karam_podi_gun_powder_spice_for_idlis.jpg',
-        'photoCaption': 'Perfect breakfast 😋',
+        'photoCaption': 'Perfect breakfast',
         'stars': 5,
         'verified': true,
         'tagBg': '#FFF0E0',
@@ -2479,7 +2479,7 @@ class AppConfigRepository {
         'name': 'Ananya K.',
         'meta': 'Verified Purchaser · Chennai',
         'photoUrl': 'assets/images/sunnunda_laddu_roasted_urad_dal_laddu.jpg',
-        'photoCaption': 'Kids loved it! 🎁',
+        'photoCaption': 'Kids loved it!',
         'stars': 5,
         'verified': true,
         'tagBg': '#FEF3C7',
@@ -2602,10 +2602,9 @@ class AppConfigRepository {
     'eyebrow': 'THE AMBHUJAKSHI PROMISE',
     'heading': 'Everything we make comes',
     'headingAccent': 'four promises',
-    'ribbon': 'SINCE 1982',
+    'ribbon': 'FSSAI LICENSED',
     'logo': 'assets/images/AMBHUJAKSHI  logo.png',
-    'rating': '4.9',
-    'footer': 'Loved by 12,000+ families',
+    'footer': '',
     'tags': [
       {'title': '100%\nNatural', 'sub': 'No preservatives', 'icon': 'leaf', 'color1': '#3FA34D', 'color2': '#1F7A35'},
       {'title': 'Amma\'s\nRecipe', 'sub': 'Authentic taste', 'icon': 'home', 'color1': '#E96446', 'color2': '#C23A22'},

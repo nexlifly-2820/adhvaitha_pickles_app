@@ -25,6 +25,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
+import 'widgets/emoji_icon.dart';
 
 const _maroon = Color(0xFF6A1220), _ink = Color(0xFF2A1A12), _bg = Color(0xFFFBF6EF), _faint = Color(0xFFA88B68), _muted = Color(0xFF9A8670);
 
@@ -101,27 +102,27 @@ class _ProfileDiaryScreenState extends State<ProfileDiaryScreen> with TickerProv
             crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.42,
             children: [
-              _tile(0, '👤', 'Edit Profile', 'Name, phone, email', const [Color(0xFFFF7A59), Color(0xFFE8486B)], 'edit_profile'),
-              _tile(1, '📍', 'Saved Addresses', 'Manage delivery', const [Color(0xFF2BB3A3), Color(0xFF1B7F8C)], 'addresses'),
-              _tile(2, '🎁', 'Coupons & Offers', 'View & apply offers', const [Color(0xFFF7B733), Color(0xFFE07B12)], 'coupons'),
-              _tile(3, '💳', 'Payment Methods', 'UPI, cards & wallets', const [Color(0xFF8B5CF6), Color(0xFF5B2FD0)], 'payments'),
+              _tile(0, 'person', 'Edit Profile', 'Name, phone, email', const [Color(0xFFFF7A59), Color(0xFFE8486B)], 'edit_profile'),
+              _tile(1, 'pin', 'Saved Addresses', 'Manage delivery', const [Color(0xFF2BB3A3), Color(0xFF1B7F8C)], 'addresses'),
+              _tile(2, 'gift', 'Coupons & Offers', 'View & apply offers', const [Color(0xFFF7B733), Color(0xFFE07B12)], 'coupons'),
+              _tile(3, 'card', 'Payment Methods', 'UPI, cards & wallets', const [Color(0xFF8B5CF6), Color(0xFF5B2FD0)], 'payments'),
             ],
           ),
           _head('HELP & SUPPORT'),
           _list([
-            _item('💬', 'Contact Us', 'Get in touch with our team', const [Color(0xFF34C9B5), Color(0xFF1E7A46)], () => widget.onOpen?.call('contact')),
-            _item('❓', 'Help Center (FAQ)', 'Answers to common questions', const [Color(0xFF4FA3F7), Color(0xFF1E4F8F)], () => widget.onOpen?.call('faq')),
-            _item('📜', 'Our Story', 'Know more about our journey', const [Color(0xFFF7B733), Color(0xFFE07B12)], () => widget.onOpen?.call('story')),
-            _item('🔔', 'Notifications', 'Offers & order updates', const [Color(0xFFFF6B8A), Color(0xFFC2185B)], null,
+            _item('chat', 'Contact Us', 'Get in touch with our team', const [Color(0xFF34C9B5), Color(0xFF1E7A46)], () => widget.onOpen?.call('contact')),
+            _item('help', 'Help Center (FAQ)', 'Answers to common questions', const [Color(0xFF4FA3F7), Color(0xFF1E4F8F)], () => widget.onOpen?.call('faq')),
+            _item('scroll', 'Our Story', 'Know more about our journey', const [Color(0xFFF7B733), Color(0xFFE07B12)], () => widget.onOpen?.call('story')),
+            _item('bell', 'Notifications', 'Offers & order updates', const [Color(0xFFFF6B8A), Color(0xFFC2185B)], null,
                 trailing: Switch.adaptive(value: me['notificationsOn'] ?? true, activeColor: const Color(0xFF1E7A46), onChanged: _toggleNotif)),
           ]),
           _head('LEGAL & APP'),
           _list([
-            _item('🛡️', 'Privacy Policy', 'How we protect your data', const [Color(0xFFA47BFF), Color(0xFF5B2FD0)], () => widget.onOpen?.call('privacy')),
-            _item('📄', 'Terms of Service', 'Terms of using the app', const [Color(0xFFB89A78), Color(0xFF7A5A44)], () => widget.onOpen?.call('terms')),
-            _item('↩️', 'Refund & Returns', 'Cancellation & refund policy', const [Color(0xFF34C9B5), Color(0xFF1B7F8C)], () => widget.onOpen?.call('refund')),
-            _item('⬆️', 'Check for Updates', 'Ensure you have the latest version', const [Color(0xFF4FA3F7), Color(0xFF1E4F8F)], widget.onCheckUpdate),
-            _item('🗑️', 'Delete Account', 'Permanently remove your data', const [Color(0xFFFF6B6B), Color(0xFFC62828)], _confirmDelete, danger: true),
+            _item('shield', 'Privacy Policy', 'How we protect your data', const [Color(0xFFA47BFF), Color(0xFF5B2FD0)], () => widget.onOpen?.call('privacy')),
+            _item('bill', 'Terms of Service', 'Terms of using the app', const [Color(0xFFB89A78), Color(0xFF7A5A44)], () => widget.onOpen?.call('terms')),
+            _item('return', 'Refund & Returns', 'Cancellation & refund policy', const [Color(0xFF34C9B5), Color(0xFF1B7F8C)], () => widget.onOpen?.call('refund')),
+            _item('update', 'Check for Updates', 'Ensure you have the latest version', const [Color(0xFF4FA3F7), Color(0xFF1E4F8F)], widget.onCheckUpdate),
+            _item('trash', 'Delete Account', 'Permanently remove your data', const [Color(0xFFFF6B6B), Color(0xFFC62828)], _confirmDelete, danger: true),
           ]),
           const SizedBox(height: 20),
           GestureDetector(
@@ -137,7 +138,7 @@ class _ProfileDiaryScreenState extends State<ProfileDiaryScreen> with TickerProv
             ),
           ),
           const SizedBox(height: 20),
-          Center(child: Text(me['footerLine'] ?? 'Made with love in Andhra 🌶️', style: GoogleFonts.kalam(fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF8A7660)))),
+          Center(child: Text(me['footerLine'] ?? 'Made with love in Andhra', style: GoogleFonts.kalam(fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF8A7660)))),
           const SizedBox(height: 6),
           Center(child: Text('CRAFTED BY', style: GoogleFonts.poppins(fontSize: 9.5, letterSpacing: 2, color: const Color(0xFFB8A58A)))),
           Center(child: Text('NEXLIFY', style: GoogleFonts.rozhaOne(fontSize: 14, letterSpacing: 4, color: const Color(0xFF9E1424)))),
@@ -203,7 +204,7 @@ class _ProfileDiaryScreenState extends State<ProfileDiaryScreen> with TickerProv
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(width: 42, height: 42, alignment: Alignment.center,
                     decoration: BoxDecoration(color: Colors.white.withOpacity(.95), borderRadius: BorderRadius.circular(14)),
-                    child: Text(emoji, style: const TextStyle(fontSize: 21))),
+                    child: EmojiIcon(emoji, size: 22, color: g.last)),
                 const Spacer(),
                 Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
                 Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 11, color: Colors.white.withOpacity(.9))),
@@ -233,7 +234,7 @@ class _ProfileDiaryScreenState extends State<ProfileDiaryScreen> with TickerProv
           child: Row(children: [
             Container(width: 40, height: 40, alignment: Alignment.center,
                 decoration: BoxDecoration(gradient: LinearGradient(colors: g, begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(13)),
-                child: Text(emoji, style: const TextStyle(fontSize: 18))),
+                child: EmojiIcon(emoji, size: 19, color: Colors.white)),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: GoogleFonts.poppins(fontSize: 13.5, fontWeight: FontWeight.w700, color: danger ? const Color(0xFFC62828) : _ink)),
@@ -367,7 +368,7 @@ class _Diary extends StatelessWidget {
               Text('MY KITCHEN DIARY · NO. ${me['memberNo'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: _faint)),
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.rozhaOne(fontSize: 24, height: 1.15, color: const Color(0xFF3A0612))),
-              Text('Namaskaram 🙏', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF7A5A44))),
+              Text('Namaskaram', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF7A5A44))),
             ])),
             GestureDetector(
               onTap: onEdit,

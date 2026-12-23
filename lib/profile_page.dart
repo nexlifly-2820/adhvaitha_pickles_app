@@ -42,7 +42,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   String get _initials {
     final List<String> p = UserManager().userName.trim().split(RegExp(r'\s+')).where((String e) => e.isNotEmpty).toList();
-    if (p.isEmpty) return '🙏';
+    if (p.isEmpty) return '';
     return (p.first[0] + (p.length > 1 ? p.last[0] : '')).toUpperCase();
   }
 
@@ -191,7 +191,7 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                Text(tr('Namaskaram 🙏'), style: GoogleFonts.poppins(fontSize: 12, color: Colors.white.withOpacity(.85))),
+                Text(tr('Namaskaram'), style: GoogleFonts.poppins(fontSize: 12, color: Colors.white.withOpacity(.85))),
                 const SizedBox(height: 2),
                 Text(_displayName, maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.philosopher(fontSize: 22, height: 1.15, fontWeight: FontWeight.w700, color: Colors.white)),

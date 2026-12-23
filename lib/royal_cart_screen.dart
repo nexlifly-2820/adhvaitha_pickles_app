@@ -280,7 +280,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
         decoration: BoxDecoration(color: const Color(0xFFFFF3D6), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFD9A441), width: 1.3)),
         child: Row(children: [
-          const Text('💡', style: TextStyle(fontSize: 16)),
+          const Icon(Icons.lightbulb_outline_rounded, size: 18, color: Color(0xFFB7791F)),
           const SizedBox(width: 8),
           Expanded(child: Text.rich(TextSpan(children: [
             const TextSpan(text: 'Use '),
@@ -318,7 +318,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
     HapticFeedback.mediumImpact();
     if (fromSheet) Navigator.of(context).maybePop();
     _applyLocalCart();
-    _snack('$c applied 🎉');
+    _snack('$c applied');
   }
 
   Future<void> _removePromo() async {
@@ -456,7 +456,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.only(left: 2, bottom: 8), child: Text('🔁  BUY AGAIN', style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 2.2, color: const Color(0xFF9C7A4A)))),
+        Padding(padding: const EdgeInsets.only(left: 2, bottom: 8), child: Text('BUY AGAIN', style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 2.2, color: const Color(0xFF9C7A4A)))),
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22),
@@ -496,7 +496,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
       added++;
     }
     _applyLocalCart();
-    _snack(added > 0 ? 'Your last order is back in the cart 🫙' : 'Could not add those items');
+    _snack(added > 0 ? 'Your last order is back in the cart' : 'Could not add those items');
   }
 
   // ───────── thali ─────────
@@ -513,7 +513,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
             gradient: LinearGradient(colors: free ? const [_green, Color(0xFF0F4A2B)] : const [_red, Color(0xFF5A0818)])),
         child: Text.rich(free
-            ? TextSpan(children: [const TextSpan(text: '🎉 Yay! '), TextSpan(text: 'FREE royal delivery', style: TextStyle(color: Color(0xFFC9F5DB), fontWeight: FontWeight.w800)), const TextSpan(text: ' unlocked')])
+            ? TextSpan(children: [const TextSpan(text: 'Yay! '), TextSpan(text: 'FREE royal delivery', style: TextStyle(color: Color(0xFFC9F5DB), fontWeight: FontWeight.w800)), const TextSpan(text: ' unlocked')])
             : TextSpan(children: [const TextSpan(text: 'Add '), TextSpan(text: '${_rs(math.max(0, freeAt - sub))} more', style: const TextStyle(color: Color(0xFFFFD27A), fontWeight: FontWeight.w800)), const TextSpan(text: ' for FREE royal delivery')]),
             style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white)),
       ),
@@ -539,7 +539,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
                 ]),
               )),
               Positioned(left: 150 + 140 * math.cos(ang) - 14, top: 150 + 140 * math.sin(ang) - 14,
-                  child: const Text('🛵', style: TextStyle(fontSize: 22))),
+                  child: const Icon(Icons.delivery_dining_rounded, size: 26, color: _red)),
             ]);
           },
         ),
@@ -719,7 +719,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
         SizedBox(width: 46, height: 46, child: Stack(alignment: Alignment.center, children: [
           Container(decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
           CircularProgressIndicator(value: open ? (_left.inSeconds / total).clamp(0.0, 1.0) : 0, strokeWidth: 4, color: _green, backgroundColor: const Color(0xFFC9EEE4)),
-          const Text('⏱️', style: TextStyle(fontSize: 17)),
+          const Icon(Icons.timer_outlined, size: 19, color: _green),
         ])),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -753,7 +753,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(gradient: LinearGradient(colors: applied == null ? const [Color(0xFFFFE3A0), Color(0xFFF7B733)] : const [Color(0xFFC9EEE4), Color(0xFF7FD3B0)])),
           child: Row(children: [
-            const Text('🎟️', style: TextStyle(fontSize: 22)),
+            Icon(Icons.confirmation_number_rounded, size: 24, color: applied == null ? const Color(0xFF8A4B00) : _green),
             const SizedBox(width: 10),
             CustomPaint(size: const Size(2, 42), painter: _DashV()),
             const SizedBox(width: 12),
@@ -837,7 +837,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
         decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Your bill 🧾', style: GoogleFonts.kalam(fontSize: 17, fontWeight: FontWeight.w700, color: _maroon)),
+          Text('Your bill', style: GoogleFonts.kalam(fontSize: 17, fontWeight: FontWeight.w700, color: _maroon)),
           const SizedBox(height: 4),
           row('Subtotal', Text(_rs(_d(bill['subtotal'])), style: b)),
           if (disc > 0) row('Promo (${bill['promo']?['code'] ?? ''})', Text('−${_rs(disc)}', style: b.copyWith(color: _green))),
@@ -863,7 +863,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
               child: Container(
                 width: double.infinity, margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(6), alignment: Alignment.center,
                 decoration: BoxDecoration(color: const Color(0xFFE3F6F2), borderRadius: BorderRadius.circular(10)),
-                child: Text('🎉 You\'re saving ${_rs(saving)} on this order', style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w700, color: _green)),
+                child: Text('You\'re saving ${_rs(saving)} on this order', style: GoogleFonts.poppins(fontSize: 11.5, fontWeight: FontWeight.w700, color: _green)),
               ),
             ),
         ]),

@@ -70,9 +70,9 @@ class ReviewsSettings {
       : eyebrow = j['eyebrow'] ?? 'LETTERS FROM HOME',
         title = j['title'] ?? 'What families',
         titleAccent = j['titleAccent'] ?? 'write to Amma',
-        subtitle = j['subtitle'] ?? 'Real notes from real kitchens 💌',
+        subtitle = j['subtitle'] ?? 'Real notes from real kitchens',
         seeAllLabel = j['seeAllLabel'] ?? 'See all',
-        writeLabel = j['writeLabel'] ?? '✍️ Write to Amma',
+        writeLabel = j['writeLabel'] ?? 'Write to Amma',
         ringText = j['ringText'] ?? '',
         wallTop = _hex(j['wallTop'], const Color(0xFF1F6B55)),
         wallMid = _hex(j['wallMid'], const Color(0xFF0F3F33)),
@@ -122,55 +122,12 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
       "eyebrow": "LETTERS FROM HOME",
       "title": "What families",
       "titleAccent": "write to Amma",
-      "subtitle": "Real notes from real kitchens 💌",
+      "subtitle": "Real notes from real kitchens",
       "seeAllLabel": "See all",
-      "writeLabel": "✍️ Write to Amma"
+      "writeLabel": "Write to Amma"
     },
-    "summary": { "average": 4.9, "count": 128 },
-    "reviews": [
-      {
-        "id": "1",
-        "productId": "mango_avakaya",
-        "productName": "Bellam Avakaya Pickle",
-        "text": "The jaggery and chilli balance is absolute perfection. Tastes just like my grandmother's summer pickle!",
-        "name": "Sujatha Reddy",
-        "meta": "Verified Buyer · Hyderabad",
-        "photoUrl": "assets/images/bellam_avakaya_sweet_jaggery_mango_pickle.jpg",
-        "photoCaption": "Sent with hot steaming rice & ghee",
-        "stars": 5,
-        "verified": true,
-        "tagBg": "#FDE8EA",
-        "tagFg": "#C2273A"
-      },
-      {
-        "id": "2",
-        "productId": "idli_karam",
-        "productName": "Idli Karam Podi",
-        "text": "Morning idlis are incomplete without this podi now. The aroma of roasted garlic and lentils is divine.",
-        "name": "Kiranmayi V.",
-        "meta": "Verified Buyer · Bengaluru",
-        "photoUrl": "assets/images/special_idli_karam_podi_gun_powder_spice_for_idlis.jpg",
-        "photoCaption": "Freshly ground stone-ground goodness",
-        "stars": 5,
-        "verified": true,
-        "tagBg": "#E3F6F2",
-        "tagFg": "#1E7A46"
-      },
-      {
-        "id": "3",
-        "productId": "sunnundalu",
-        "productName": "Bellam Sunnundalu",
-        "text": "Pure desi ghee aroma hits you the moment you open the jar. Melts in the mouth instantly!",
-        "name": "Ramesh Rao",
-        "meta": "Verified Buyer · Chennai",
-        "photoUrl": "assets/images/sunnunda_laddu_roasted_urad_dal_laddu.jpg",
-        "photoCaption": "Made with pure jaggery",
-        "stars": 5,
-        "verified": true,
-        "tagBg": "#FFF1D6",
-        "tagFg": "#8A5A10"
-      }
-    ]
+    // no built-in letters or numbers: only real approved letters are shown
+    "reviews": <dynamic>[],
   };
 
   @override
@@ -208,7 +165,7 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
   // Amma's own letter (Admin → App Content → Letters from Home → "Amma's letter"), signed as the kitchen,
   // and a "be the first" card when no customer letters are approved yet. Nothing here pretends to be a customer.
   static const String _ammaText =
-      'Every jar leaves my kitchen the way it did for my own family — sun-dried, hand-mixed and sealed with care. Tasted something you loved? Write to me. 💛';
+      'Every jar leaves my kitchen the way it did for my own family — sun-dried, hand-mixed and sealed with care. Tasted something you loved? Write to me.';
   static const String _firstText = 'Tasted something you loved? Be the first to write to Amma — your letter could hang right here.';
 
   Future<void> _load() async {
@@ -227,7 +184,8 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
     final List list = (j['reviews'] as List?) ?? const [];
     final List<Map<String, dynamic>> letters = <Map<String, dynamic>>[
       for (final e in list)
-        if (e is Map && e['enabled']?.toString() != 'false' && e['fromAmma'] != true && (e['text'] ?? '').toString().trim().isNotEmpty)
+        // only letters customers sent from the app and the admin approved; letters typed in the editor are not shown
+        if (e is Map && e['fromApp'] == true && e['enabled']?.toString() != 'false' && e['fromAmma'] != true && (e['text'] ?? '').toString().trim().isNotEmpty)
           Map<String, dynamic>.from(e),
     ];
     String str(String k, String def) {
@@ -264,7 +222,7 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
       'settings': <String, dynamic>{
         ...(base['settings'] as Map<String, dynamic>),
         ...Map<String, dynamic>.from(settings),
-        if (letters.isEmpty) 'subtitle': str('emptySubtitle', 'Amma\'s letterbox is waiting 💌'),
+        if (letters.isEmpty) 'subtitle': str('emptySubtitle', 'Amma\'s letterbox is waiting'),
       },
       'summary': <String, dynamic>{'count': letters.length, 'average': avg},
       'reviews': shown,
@@ -455,7 +413,7 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
               child: Transform.rotate(angle: .4, child: Container(decoration: BoxDecoration(gradient: LinearGradient(
                   colors: [Colors.white.withOpacity(0), Colors.white.withOpacity(.6), Colors.white.withOpacity(0)]))))))),
             if (_count == 0)
-              const Center(child: Text('💌', style: TextStyle(fontSize: 24)))
+              const Center(child: Icon(Icons.mark_email_unread_rounded, size: 26, color: Color(0xFF7A1426)))
             else
             Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
               AnimatedBuilder(animation: _score, builder: (_, __) => Text(
@@ -517,7 +475,7 @@ class _Letter extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(28, 14, 14, 20),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         if (r.fromAmma)
-                          Text(r.id == 'amma' ? '💌 A note from Amma' : '✍️ Your letter here',
+                          Text(r.id == 'amma' ? 'A note from Amma' : 'Your letter here',
                               style: GoogleFonts.poppins(fontSize: 9.5, fontWeight: FontWeight.w700, color: const Color(0xFFC2273A)))
                         else
                           Text('★' * r.stars + '☆' * (5 - r.stars),
@@ -931,7 +889,7 @@ class _ReviewsAllPageState extends State<ReviewsAllPage> with TickerProviderStat
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 120),
                 child: Column(children: <Widget>[
-                  Text('That\'s every letter so far — thank you for writing to us 💛', textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFFC9DCD3))),
+                  Text('That\'s every letter so far — thank you for writing to us', textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFFC9DCD3))),
                   const SizedBox(height: 12),
                   _writeBtn(s, big: true),
                 ]),
@@ -965,7 +923,7 @@ class _ReviewsAllPageState extends State<ReviewsAllPage> with TickerProviderStat
             gradient: const LinearGradient(colors: <Color>[Color(0xFFFFE6A6), Color(0xFFE2AE4E)]),
             boxShadow: const <BoxShadow>[BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 6), spreadRadius: -6)],
           ),
-          child: Text(big ? s.writeLabel : '✍️ Write a letter', style: GoogleFonts.poppins(fontSize: big ? 13 : 11, fontWeight: FontWeight.w700, color: const Color(0xFF4A2A10))),
+          child: Text(big ? s.writeLabel : 'Write a letter', style: GoogleFonts.poppins(fontSize: big ? 13 : 11, fontWeight: FontWeight.w700, color: const Color(0xFF4A2A10))),
         ),
       );
 
@@ -1053,7 +1011,7 @@ class _ReviewsAllPageState extends State<ReviewsAllPage> with TickerProviderStat
     final List<MapEntry<String, String>> chips = <MapEntry<String, String>>[
       const MapEntry<String, String>('all', 'All'),
       const MapEntry<String, String>('five', '5★ only'),
-      if (widget.items.any((ReviewLetter r) => r.photoUrl.isNotEmpty)) const MapEntry<String, String>('photos', '📷 With photos'),
+      if (widget.items.any((ReviewLetter r) => r.photoUrl.isNotEmpty)) const MapEntry<String, String>('photos', 'With photos'),
       for (final String p in products.take(6)) MapEntry<String, String>('product:$p', p),
     ];
     return SizedBox(

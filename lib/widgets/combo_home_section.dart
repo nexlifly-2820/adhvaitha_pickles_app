@@ -234,7 +234,7 @@ class _ComboHomeSectionState extends State<ComboHomeSection> with SingleTickerPr
   Widget _steps(ComboSettings s, int count, double pct) {
     final String msg = count < (s.tiers.isEmpty ? 2 : s.tiers.first.jars)
         ? 'Pick ${s.tiers.isEmpty ? 2 : s.tiers.first.jars} to start saving'
-        : (count < s.jars ? 'You save ${comboPct(pct)} · add ${s.jars - count} more' : 'You save ${comboPct(pct)} 🎉');
+        : (count < s.jars ? 'You save ${comboPct(pct)} · add ${s.jars - count} more' : 'You save ${comboPct(pct)}');
     const List<List<Color>> grads = <List<Color>>[
       <Color>[Color(0xFFF2A93B), Color(0xFFE07B12)],
       <Color>[Color(0xFFE8557E), Color(0xFFC2185B)],
@@ -302,7 +302,7 @@ class _ComboHomeSectionState extends State<ComboHomeSection> with SingleTickerPr
             boxShadow: const <BoxShadow>[BoxShadow(color: Color(0xA6C2185B), blurRadius: 20, offset: Offset(0, 12), spreadRadius: -10)],
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
-            Flexible(child: Text('🎁 ${s.homeButton}', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white))),
+            Flexible(child: Text('${s.homeButton}', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white))),
             const SizedBox(width: 8),
             Transform.translate(
               offset: Offset(4 * math.sin(_loop.value * _len * math.pi * 2).abs(), 0),

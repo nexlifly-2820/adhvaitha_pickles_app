@@ -6,11 +6,11 @@
 //
 // Backend GET /api/home/best-sellers  ->
 // { "settings": { "enabled": true, "kicker": "THIS MONTH'S CHAMPIONS", "title": "Best", "titleAccent": "sellers",
-//                 "subtitle": "Ranked by real orders from 12,000+ homes", "intervalMs": 4000, "rows": 3 },
+//                 "subtitle": "Favourites from Amma's kitchen", "intervalMs": 4000, "rows": 3 },
 //   "categories": [
 //     { "id": "all", "name": "All", "emoji": "🔥",
 //       "items": [ { "id": "p1", "variantId": "v1", "name": "Bellam Avakaya", "image": "https://.../avakaya.png",
-//                    "price": 120, "mrp": 136, "sold": "12K+", "rating": 4.8, "move": "up", "moveBy": 2 } ] } ] }
+//                    "price": 120, "mrp": 136, "sold": "", "rating": 0, "move": "up", "moveBy": 2 } ] } ] }
 //   move: "up" | "down" | "new" | ""      items are already sorted by rank (index 0 = #1)
 //
 // Usage:
@@ -26,7 +26,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'love_button.dart';
 import '../api_service.dart';
+import '../real_reviews.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'emoji_icon.dart';
 
 // ============================ MODELS ============================
 
@@ -40,8 +42,9 @@ class BSItem {
       required this.move, required this.price, required this.mrp, required this.rating, required this.moveBy});
   factory BSItem.fromJson(Map j) => BSItem(
       id: '${j['id']}', variantId: '${j['variantId'] ?? ''}', name: j['name'] ?? '', image: j['image'] ?? '',
-      sold: '${j['sold'] ?? ''}', move: j['move'] ?? '', price: _num(j['price']), mrp: _num(j['mrp']),
-      rating: _num(j['rating']), moveBy: ((j['moveBy'] ?? 0) as num).toInt());
+      // "sold" numbers were typed in, not counted, so they are not shown; the rating comes from real reviews
+      sold: '', move: j['move'] ?? '', price: _num(j['price']), mrp: _num(j['mrp']),
+      rating: 0, moveBy: ((j['moveBy'] ?? 0) as num).toInt());
 }
 
 class BSCategory {
@@ -99,13 +102,14 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
   }
 
   Future<void> _load() async {
+    await RealReviews.ensureLoaded();
     final fallbackJson = <String, dynamic>{
       "settings": {
         "enabled": true,
         "kicker": "THIS MONTH'S CHAMPIONS",
         "title": "Best",
         "titleAccent": "sellers",
-        "subtitle": "Ranked by real orders from 12,000+ homes",
+        "subtitle": "Favourites from Amma's kitchen",
         "rows": 3,
         "intervalMs": 4000
       },
@@ -113,7 +117,7 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
         {
           "id": "all",
           "name": "All",
-          "emoji": "🔥",
+          "emoji": "fire",
           "items": [
             {
               "id": "avakaya",
@@ -122,8 +126,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/loved_bellam_avakaya.png",
               "price": 219,
               "mrp": 249,
-              "sold": "12K+",
-              "rating": 4.8,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 2
             },
@@ -134,8 +138,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/loved_idli_karam_podi.png",
               "price": 139,
               "mrp": 150,
-              "sold": "9.8K+",
-              "rating": 4.9,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 1
             },
@@ -146,8 +150,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/loved_sunnunda_laddu.png",
               "price": 199,
               "mrp": 220,
-              "sold": "8.4K+",
-              "rating": 4.9,
+              "sold": "",
+              "rating": 0,
               "move": "new",
               "moveBy": 0
             },
@@ -158,8 +162,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/loved_kara_murukku.png",
               "price": 129,
               "mrp": 140,
-              "sold": "6.2K+",
-              "rating": 4.7,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 3
             },
@@ -170,8 +174,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/best_khara_mixture.png",
               "price": 149,
               "mrp": 165,
-              "sold": "5.5K+",
-              "rating": 4.6,
+              "sold": "",
+              "rating": 0,
               "move": "down",
               "moveBy": 1
             },
@@ -182,8 +186,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/loved_gongura_pickle.png",
               "price": 189,
               "mrp": 220,
-              "sold": "7.4K+",
-              "rating": 4.8,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 1
             },
@@ -194,8 +198,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/pickle_usirikaya.png",
               "price": 130,
               "mrp": 145,
-              "sold": "5.8K+",
-              "rating": 4.6,
+              "sold": "",
+              "rating": 0,
               "move": "",
               "moveBy": 0
             },
@@ -206,8 +210,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/best_chakinalu.png",
               "price": 139,
               "mrp": 160,
-              "sold": "4.6K+",
-              "rating": 4.7,
+              "sold": "",
+              "rating": 0,
               "move": "new",
               "moveBy": 0
             }
@@ -216,7 +220,7 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
         {
           "id": "pickles",
           "name": "Pickles",
-          "emoji": "🥭",
+          "emoji": "mango",
           "items": [
             {
               "id": "avakaya",
@@ -225,8 +229,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/loved_bellam_avakaya.png",
               "price": 219,
               "mrp": 249,
-              "sold": "12K+",
-              "rating": 4.8,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 2
             },
@@ -237,8 +241,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/loved_gongura_pickle.png",
               "price": 189,
               "mrp": 220,
-              "sold": "7.4K+",
-              "rating": 4.8,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 1
             },
@@ -249,8 +253,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/pickle_allam_velluli.png",
               "price": 140,
               "mrp": 160,
-              "sold": "7.1K+",
-              "rating": 4.7,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 1
             },
@@ -261,8 +265,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/pickle_usirikaya.png",
               "price": 130,
               "mrp": 145,
-              "sold": "5.8K+",
-              "rating": 4.6,
+              "sold": "",
+              "rating": 0,
               "move": "",
               "moveBy": 0
             }
@@ -271,7 +275,7 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
         {
           "id": "powders",
           "name": "Podis",
-          "emoji": "🌶️",
+          "emoji": "podi",
           "items": [
             {
               "id": "karam_podi",
@@ -280,8 +284,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/loved_idli_karam_podi.png",
               "price": 139,
               "mrp": 150,
-              "sold": "9.8K+",
-              "rating": 4.9,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 1
             },
@@ -292,8 +296,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/best_allam_karam_podi.png",
               "price": 145,
               "mrp": 160,
-              "sold": "6.4K+",
-              "rating": 4.8,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 2
             },
@@ -304,8 +308,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/best_karvepaku_podi.png",
               "price": 135,
               "mrp": 150,
-              "sold": "4.9K+",
-              "rating": 4.7,
+              "sold": "",
+              "rating": 0,
               "move": "new",
               "moveBy": 0
             }
@@ -314,7 +318,7 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
         {
           "id": "sweets",
           "name": "Sweets",
-          "emoji": "🍯",
+          "emoji": "sweet",
           "items": [
             {
               "id": "sunnunda",
@@ -323,8 +327,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/loved_sunnunda_laddu.png",
               "price": 199,
               "mrp": 220,
-              "sold": "8.4K+",
-              "rating": 4.9,
+              "sold": "",
+              "rating": 0,
               "move": "new",
               "moveBy": 0
             },
@@ -335,8 +339,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/best_dry_fruits_laddu.png",
               "price": 299,
               "mrp": 350,
-              "sold": "5.2K+",
-              "rating": 5.0,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 1
             }
@@ -345,7 +349,7 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
         {
           "id": "snacks",
           "name": "Snacks",
-          "emoji": "🥨",
+          "emoji": "snack",
           "items": [
             {
               "id": "murukku",
@@ -354,8 +358,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/loved_kara_murukku.png",
               "price": 129,
               "mrp": 140,
-              "sold": "6.2K+",
-              "rating": 4.7,
+              "sold": "",
+              "rating": 0,
               "move": "up",
               "moveBy": 3
             },
@@ -366,8 +370,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/best_khara_mixture.png",
               "price": 149,
               "mrp": 165,
-              "sold": "5.5K+",
-              "rating": 4.6,
+              "sold": "",
+              "rating": 0,
               "move": "down",
               "moveBy": 1
             },
@@ -378,8 +382,8 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
               "image": "assets/images/best_chakinalu.png",
               "price": 139,
               "mrp": 160,
-              "sold": "4.6K+",
-              "rating": 4.7,
+              "sold": "",
+              "rating": 0,
               "move": "new",
               "moveBy": 0
             }
@@ -585,7 +589,7 @@ class _BestSellersSectionState extends State<BestSellersSection> with TickerProv
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(color: _gold.withOpacity(.12), borderRadius: BorderRadius.circular(20),
               border: Border.all(color: _gold.withOpacity(.35))),
-          child: Text('🏆 ${widget.data.kicker}', style: GoogleFonts.poppins(fontSize: 9.5, letterSpacing: 2.6,
+          child: Text('${widget.data.kicker}', style: GoogleFonts.poppins(fontSize: 9.5, letterSpacing: 2.6,
               fontWeight: FontWeight.w700, color: const Color(0xFFFFE39A))),
         ),
         const SizedBox(height: 6),
@@ -631,9 +635,15 @@ class _BestSellersSectionState extends State<BestSellersSection> with TickerProv
                 onTap: () => _switch(i, user: true),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 7),
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Text('${_cats[i].emoji} ${_cats[i].name}',
-                      style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w600,
-                          color: i == _cat ? _green : const Color(0xFFBFD8C8)))),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                    if (_cats[i].emoji.trim().isNotEmpty) ...<Widget>[
+                      EmojiIcon(_cats[i].emoji, size: 12, color: i == _cat ? _green : const Color(0xFFBFD8C8)),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(_cats[i].name,
+                        style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w600,
+                            color: i == _cat ? _green : const Color(0xFFBFD8C8))),
+                  ])),
                 ),
               )),
           ]),
@@ -738,7 +748,7 @@ class _BestSellersSectionState extends State<BestSellersSection> with TickerProv
               const SizedBox(height: 12),
               Text('$rank', style: GoogleFonts.fraunces(fontSize: 38, fontWeight: FontWeight.w700, height: 1,
                   color: (rank == 2 ? const Color(0xFF28323C) : const Color(0xFF5A2D00)).withOpacity(.55))),
-              Text('${it.sold} SOLD', style: GoogleFonts.poppins(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1,
+              if (it.sold.isNotEmpty) Text('${it.sold} SOLD', style: GoogleFonts.poppins(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1,
                   color: (rank == 2 ? const Color(0xFF1E2832) : const Color(0xFF3C1E00)).withOpacity(.7))),
             ]),
             Positioned(bottom: 9, child: _plus(it, big, added)),
@@ -814,7 +824,7 @@ class _BestSellersSectionState extends State<BestSellersSection> with TickerProv
                       ? const Color(0xFF5FD38A) : it.move == 'down' ? const Color(0xFFFF7B6B) : const Color(0xFFFFE39A)),
                 )),
               ]),
-              Text('${it.sold} sold${it.rating > 0 ? ' · ★ ${it.rating}' : ''}',
+              Text(<String>[if (it.sold.isNotEmpty) '${it.sold} sold', if (RealReviews.ratingFor(it.name) > 0) '★ ${RealReviews.ratingFor(it.name)}'].join(' · '),
                   style: GoogleFonts.poppins(fontSize: 9.5, color: const Color(0xFF9FC2AE))),
             ])),
             LoveButton(name: it.name, image: it.image, price: it.price.toDouble(), category: 'Best Sellers',
@@ -995,7 +1005,7 @@ class BestSellersAllPage extends StatelessWidget {
     if (allIdx >= 0) {
       return <BSCategory>[for (int i = 0; i < cats.length; i++) i == allIdx ? BSCategory(cats[i].id, cats[i].name, cats[i].emoji, merged) : cats[i]];
     }
-    return <BSCategory>[BSCategory('all', 'All', '🔥', merged), ...cats];
+    return <BSCategory>[BSCategory('all', 'All', 'fire', merged), ...cats];
   }
 
   @override

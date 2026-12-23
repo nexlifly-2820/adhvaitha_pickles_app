@@ -655,7 +655,7 @@ class _FreshPicksSectionState extends State<FreshPicksSection>
                             child: Transform.rotate(
                               angle: .1,
                               child: _tag(
-                                '🔥 ${p.batch}',
+                                '${p.batch}',
                                 const Color(0xFF2E7D32),
                                 Colors.white,
                               ),

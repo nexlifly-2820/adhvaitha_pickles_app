@@ -8,6 +8,7 @@ import 'navigation_util.dart';
 import 'order_history_page.dart';
 import 'main.dart';
 import 'order_manager.dart';
+import 'user_manager.dart';
 import 'widgets/cart_bar.dart' show HideCartBar;
 
 class CheckoutPage extends StatelessWidget {
@@ -18,6 +19,7 @@ class CheckoutPage extends StatelessWidget {
     const apiBase = 'https://admin.adhvaithafoods.in/api';
     return HideCartBar(child: CheckoutAddressScreen(
       apiBase: apiBase,
+      headers: UserManager().authHeaders,
       amountToPay: CartManager().total,
       logoAsset: 'assets/images/AMBHUJAKSHI  logo.png',
       onContinue: (address) {

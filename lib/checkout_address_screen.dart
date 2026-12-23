@@ -89,7 +89,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
   // admin texts
   String _giftTitle = 'Send as a Royal Gift';
   String _giftSub = 'Add a personalized note for your loved ones';
-  List<String> _trust = <String>['🔒 100% Secure', '⚡ Fast Delivery', '🌿 Authentic'];
+  List<String> _trust = <String>['100% Secure', 'Fast Delivery', 'Authentic'];
 
   @override
   void initState() {
@@ -895,7 +895,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Text('🎁', style: TextStyle(fontSize: 22)),
+              const Icon(Icons.card_giftcard_rounded, size: 24, color: _stamp),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

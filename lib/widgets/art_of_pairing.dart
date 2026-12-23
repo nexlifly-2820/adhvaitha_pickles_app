@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import '../cart_manager.dart';
+import 'emoji_icon.dart';
 
 const Color _maroon = Color(0xFF7A1426);
 const Color _rose = Color(0xFFC2185B);
@@ -113,7 +114,7 @@ Future<PairingData?> _fetch(String apiBase, Map<String, String>? headers) async 
     "id": "c1",
     "name": "Bellam Avakaya + Idli Karam Podi",
     "tag": "PICKLE & PODI",
-    "mealIcon": "🌅",
+    "mealIcon": "sunrise",
     "mealName": "BREAKFAST",
     "lovedText": "Sweet & fiery",
     "tip": "Mix the podi with ghee, add a spoon of avakaya on the side of hot idlis.",
@@ -158,7 +159,7 @@ Future<PairingData?> _fetch(String apiBase, Map<String, String>? headers) async 
     "id": "c2",
     "name": "Gongura Pickle + Karivepaku Podi",
     "tag": "ANDHRA CLASSICS",
-    "mealIcon": "🍚",
+    "mealIcon": "rice",
     "mealName": "LUNCH",
     "lovedText": "The Andhra classic",
     "tip": "Hot rice, ghee, karivepaku podi first — gongura to finish.",
@@ -203,7 +204,7 @@ Future<PairingData?> _fetch(String apiBase, Map<String, String>? headers) async 
     "id": "c3",
     "name": "Kara Murukku + Sunnunda Laddu",
     "tag": "SNACK & SWEET",
-    "mealIcon": "☕",
+    "mealIcon": "coffee",
     "mealName": "EVENING TEA",
     "lovedText": "The ultimate tea-time combo",
     "tip": "Crunchy murukku with chai, sunnunda to finish.",
@@ -248,7 +249,7 @@ Future<PairingData?> _fetch(String apiBase, Map<String, String>? headers) async 
     "id": "c4",
     "name": "Allam Velluli Pickle + Munagaku Podi",
     "tag": "HEALTHY HEAT",
-    "mealIcon": "🍛",
+    "mealIcon": "curry",
     "mealName": "LUNCH",
     "lovedText": "Good for you, full of flavour",
     "tip": "Moringa podi with rice and ghee, ginger-garlic pickle on the side.",
@@ -293,7 +294,7 @@ Future<PairingData?> _fetch(String apiBase, Map<String, String>? headers) async 
     "id": "c5",
     "name": "Chakinalu + Palli Patti",
     "tag": "FESTIVE PAIR",
-    "mealIcon": "🪔",
+    "mealIcon": "diya",
     "mealName": "SANKRANTI",
     "lovedText": "A Sankranti tradition",
     "tip": "Share a box with family during the festival.",
@@ -338,7 +339,7 @@ Future<PairingData?> _fetch(String apiBase, Map<String, String>? headers) async 
     "id": "c6",
     "name": "Lemon Pickle + Putnala Podi",
     "tag": "CURD-RICE PARTNERS",
-    "mealIcon": "🥣",
+    "mealIcon": "bowl",
     "mealName": "DINNER",
     "lovedText": "Light, tangy, comforting",
     "tip": "Perfect with curd rice on a hot evening.",
@@ -1118,7 +1119,7 @@ class _PairingScreenState extends State<PairingScreen> with TickerProviderStateM
                         border: Border.all(color: _goldLine, width: 2),
                         boxShadow: const <BoxShadow>[BoxShadow(color: Color(0x807A1426), blurRadius: 16, offset: Offset(0, 8), spreadRadius: -8)],
                       ),
-                      child: Text(_c.mealIcon, style: const TextStyle(fontSize: 24)),
+                      child: EmojiIcon(_c.mealIcon, size: 24, art: true),
                     ),
                     const SizedBox(height: 6),
                     Text('BEST WITH\n${_c.mealName}', textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 8, height: 1.25, fontWeight: FontWeight.w700, color: _maroon)),
@@ -1217,7 +1218,7 @@ class _PairingScreenState extends State<PairingScreen> with TickerProviderStateM
           const SizedBox(width: 10),
           if (c.lovedText.isNotEmpty)
             Expanded(
-              child: Text('💗 ${c.lovedText}', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w700, color: _gold)),
+              child: Text('${c.lovedText}', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: GoogleFonts.poppins(fontSize: 10.5, fontWeight: FontWeight.w700, color: _gold)),
             )
           else
             const Spacer(),

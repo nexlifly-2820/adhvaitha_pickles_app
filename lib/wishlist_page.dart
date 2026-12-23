@@ -58,7 +58,7 @@ class WishItem {
       variantId: 'v1',
       name: p.name,
       image: bestImageFor(p.name, p.image),
-      note: p.isBestSeller ? '👑 BESTSELLER' : '',
+      note: p.isBestSeller ? 'BESTSELLER' : '',
       price: price,
       mrp: price,
       addedPrice: price,
@@ -203,7 +203,7 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
     final ok = widget.onAddToCart != null ? await widget.onAddToCart!(it.productId, it.variantId) : await _addOne(it);
     if (!ok || !mounted) { setState(() => _lifted = null); return; }
     setState(() => _added.add(it.productId));
-    _toast('🧺 ${it.name} in your basket');
+    _toast('${it.name} in your basket');
     await _fly(it);
     if (mounted) setState(() => _lifted = null);
   }
@@ -227,7 +227,7 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
       unawaited(_fly(it));
       await Future.delayed(const Duration(milliseconds: 260));
     }
-    _toast('🎉 Basket filled · ${todo.length} items in cart');
+    _toast('Basket filled · ${todo.length} items in cart');
   }
 
   Future<void> _remove(WishItem it) async {
@@ -246,7 +246,7 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF123B2E),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        content: Text('💔 ${it.name} removed', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+        content: Text('${it.name} removed', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
         action: SnackBarAction(label: 'UNDO', textColor: const Color(0xFFFFD27A), onPressed: () {
           if (!WishlistManager().isFavoriteName(it.name)) {
             WishlistManager().toggleByName(it.name, image: it.image, price: it.price);
@@ -257,7 +257,7 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
 
   Future<void> _share() async {
     HapticFeedback.selectionClick();
-    final StringBuffer b = StringBuffer('My Ambhujakshi favourites 💗\n\n');
+    final StringBuffer b = StringBuffer('My Ambhujakshi favourites \n\n');
     if (_items.isEmpty) {
       b.writeln('Homemade pickles, podis & sweets made the traditional way.');
     } else {

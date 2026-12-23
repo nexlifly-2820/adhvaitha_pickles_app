@@ -17,6 +17,7 @@ import '../product_lookup.dart';
 import '../app_config_repository.dart';
 import '../image_util.dart';
 import 'most_loved_all_page.dart';
+import '../real_reviews.dart';
 
 // ============================ MODELS ============================
 
@@ -43,6 +44,9 @@ class MLVariant {
         j['inStock'] ?? true,
       );
 }
+
+/// Rank claims ("No.1 this week", "#1") need real sales data, so they are not shown; other badges stay.
+String _honestBadge(String b) => RegExp(r'no\.?\s*\d|#\s*\d|number\s*one', caseSensitive: false).hasMatch(b) ? '' : b.trim();
 
 class MLProduct {
   final String id, name, short, tagline, image, loves, badge;
@@ -72,13 +76,14 @@ class MLProduct {
         short: j['short'] ?? j['name'] ?? '',
         tagline: j['tagline'] ?? '',
         image: j['image'] ?? '',
-        loves: '${j['loves'] ?? ''}',
-        badge: j['badge'] ?? '',
+        // love counts and "sold today" numbers were typed in, not counted, so they are not shown
+        loves: '',
+        badge: _honestBadge('${j['badge'] ?? ''}'),
         colors: ((j['colors'] ?? ['#F7B733', '#E2722B']) as List)
             .map((e) => _hex('$e'))
             .toList(),
-        rating: j['rating'] ?? 0,
-        soldToday: ((j['soldToday'] as num?)?.toInt() ?? 0),
+        rating: 0, // the shown rating comes only from real approved reviews (RealReviews.ratingFor)
+        soldToday: 0,
         spice: ((j['spice'] as num?)?.toInt() ?? 0).clamp(0, 3),
         variants: ((j['variants'] ?? []) as List)
             .map((e) => MLVariant.fromJson(e))
@@ -167,6 +172,7 @@ class _MostLovedSectionState extends State<MostLovedSection>
     super.initState();
     _ch.value = 1;
     _listenToMostLovedConfig();
+    RealReviews.ensureLoaded().then((_) { if (mounted) setState(() {}); });
     _start();
   }
 
@@ -433,15 +439,15 @@ class _MostLovedSectionState extends State<MostLovedSection>
                                 Text.rich(
                                   TextSpan(
                                     children: [
-                                      if (p.rating > 0) TextSpan(
-                                        text: '★ ${p.rating}',
+                                      if (RealReviews.ratingFor(p.name) > 0) TextSpan(
+                                        text: '★ ${RealReviews.ratingFor(p.name)}',
                                         style: const TextStyle(
                                             color: _gold,
                                             fontWeight: FontWeight.w700),
                                       ),
                                       if (p.soldToday > 0)
                                         TextSpan(
-                                            text: '${p.rating > 0 ? ' · ' : ''}${p.soldToday} sold today'),
+                                            text: '${RealReviews.ratingFor(p.name) > 0 ? ' · ' : ''}${p.soldToday} sold today'),
                                     ],
                                   ),
                                   style: GoogleFonts.poppins(
@@ -573,11 +579,7 @@ class _MostLovedSectionState extends State<MostLovedSection>
                     Transform.rotate(
                       angle: -.14,
                       child: _chip(
-                        _cur == 0
-                            ? '👑 No.1 this week'
-                            : (p.badge.isNotEmpty
-                                ? p.badge
-                                : '${_cur < 3 ? '🏅 ' : ''}No.${_cur + 1} loved'),
+                        p.badge.isNotEmpty ? p.badge : "Amma's pick",
                         Colors.white,
                         _maroon,
                       ),
@@ -913,11 +915,11 @@ class _MostLovedSectionState extends State<MostLovedSection>
         tagline: 'sweet jaggery meets fiery mango',
         image: 'assets/images/loved_bellam_avakaya.png',
         colors: [Color(0xFFF7B733), Color(0xFFE2722B)],
-        rating: 4.8,
-        soldToday: 320,
-        loves: '2.1k',
+        rating: 0,
+        soldToday: 0,
+        loves: '',
         spice: 2,
-        badge: '👑 No.1 this week',
+        badge: 'No.1 this week',
         variants: [
           MLVariant('p1_0', '250g', 219, 249, true),
           MLVariant('p1_1', '500g', 415, 470, true),
@@ -931,11 +933,11 @@ class _MostLovedSectionState extends State<MostLovedSection>
         tagline: 'authentic gun powder spice blend',
         image: 'assets/images/loved_idli_karam_podi.png',
         colors: [Color(0xFF8E1B2B), Color(0xFF5C0A0D)],
-        rating: 4.9,
-        soldToday: 280,
-        loves: '1.8k',
+        rating: 0,
+        soldToday: 0,
+        loves: '',
         spice: 3,
-        badge: '🔥 Bestseller',
+        badge: 'Bestseller',
         variants: [
           MLVariant('p2_0', '200g', 139, 150, true),
           MLVariant('p2_1', '500g', 320, 350, true),
@@ -948,11 +950,11 @@ class _MostLovedSectionState extends State<MostLovedSection>
         tagline: 'crispy spiral festive savory',
         image: 'assets/images/loved_kara_murukku.png',
         colors: [Color(0xFF18453B), Color(0xFF235D4E)],
-        rating: 4.7,
-        soldToday: 195,
-        loves: '1.4k',
+        rating: 0,
+        soldToday: 0,
+        loves: '',
         spice: 1,
-        badge: '✨ Crunchy',
+        badge: 'Crunchy',
         variants: [
           MLVariant('p3_0', '250g', 129, 140, true),
           MLVariant('p3_1', '500g', 249, 270, true),
@@ -965,11 +967,11 @@ class _MostLovedSectionState extends State<MostLovedSection>
         tagline: 'roasted urad dal & pure cow ghee',
         image: 'assets/images/loved_sunnunda_laddu.png',
         colors: [Color(0xFF8B4513), Color(0xFFB8860B)],
-        rating: 4.9,
-        soldToday: 210,
-        loves: '1.9k',
+        rating: 0,
+        soldToday: 0,
+        loves: '',
         spice: 0,
-        badge: '🍯 Ghee Special',
+        badge: 'Ghee Special',
         variants: [
           MLVariant('p4_0', '250g', 199, 220, true),
           MLVariant('p4_1', '500g', 380, 420, true),
@@ -982,11 +984,11 @@ class _MostLovedSectionState extends State<MostLovedSection>
         tagline: 'tangy sorrel leaves in sesame oil',
         image: 'assets/images/loved_gongura_pickle.png',
         colors: [Color(0xFF2E5E2A), Color(0xFF16361A)],
-        rating: 4.8,
-        soldToday: 240,
-        loves: '1.6k',
+        rating: 0,
+        soldToday: 0,
+        loves: '',
         spice: 3,
-        badge: '🌿 Andhra Classic',
+        badge: 'Andhra Classic',
         variants: [
           MLVariant('p5_0', '250g', 189, 220, true),
           MLVariant('p5_1', '500g', 359, 415, true),
@@ -999,11 +1001,11 @@ class _MostLovedSectionState extends State<MostLovedSection>
         tagline: 'jaggery rice sweets with sesame',
         image: 'assets/images/loved_ariselu.png',
         colors: [Color(0xFFB5651D), Color(0xFF7A3E12)],
-        rating: 4.8,
-        soldToday: 150,
-        loves: '1.2k',
+        rating: 0,
+        soldToday: 0,
+        loves: '',
         spice: 0,
-        badge: '🪔 Festive Favourite',
+        badge: 'Festive Favourite',
         variants: [
           MLVariant('p6_0', '250g', 229, 260, true),
           MLVariant('p6_1', '500g', 435, 495, true),
@@ -1368,7 +1370,7 @@ class MLSpotlight extends StatelessWidget {
             child: Transform.rotate(
               angle: -.14,
               child: _chip(
-                rank == 0 ? '👑 No.1 this week' : (p.badge.isNotEmpty ? p.badge : '${rank < 3 ? '🏅 ' : ''}No.${rank + 1} loved'),
+                p.badge.isNotEmpty ? p.badge : "Amma's pick",
                 Colors.white,
                 _maroon,
               ),

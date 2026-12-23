@@ -373,7 +373,8 @@ class _ScratchSaveSectionState extends State<ScratchSaveSection>
             s: s,
             done: isDone,
             now: isNow,
-            text: c.big ? '🎁' : isDone ? '✓' : '${i + 1}',
+            text: c.big ? '' : isDone ? '✓' : '${i + 1}',
+            icon: c.big ? Icons.card_giftcard_rounded : null,
           ),
           SizedBox(height: 3 * s),
           Text(
@@ -425,7 +426,7 @@ class _ScratchSaveSectionState extends State<ScratchSaveSection>
           ),
           SizedBox(height: 3 * s),
           Text(
-            c.big ? 'Big prize 🎁' : 'Card ${c.step}',
+            c.big ? 'Big prize' : 'Card ${c.step}',
             style: GoogleFonts.poppins(
               fontSize: 13 * s,
               fontWeight: FontWeight.w700,
@@ -452,7 +453,7 @@ class _ScratchSaveSectionState extends State<ScratchSaveSection>
           borderRadius: BorderRadius.circular(18 * s),
         ),
         child: Text(
-          'Place an order to unlock your next card 🎉',
+          'Place an order to unlock your next card',
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(fontSize: 12 * s, color: const Color(0xFFFFE9C9)),
         ),
@@ -514,12 +515,14 @@ class _StepDot extends StatefulWidget {
   final double s;
   final bool done, now;
   final String text;
+  final IconData? icon;
 
   const _StepDot({
     required this.s,
     required this.done,
     required this.now,
     required this.text,
+    this.icon,
   });
 
   @override
@@ -570,7 +573,9 @@ class _StepDotState extends State<_StepDot>
                 ]
               : null,
         ),
-        child: Text(
+        child: widget.icon != null
+            ? Icon(widget.icon, size: 14 * s, color: widget.done ? const Color(0xFF5A0A14) : widget.now ? _maroon : const Color(0xFFF3C9B8))
+            : Text(
           widget.text,
           style: GoogleFonts.poppins(
             fontSize: 11 * s,
@@ -749,7 +754,7 @@ class _ActiveCardState extends State<_ActiveCard>
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '🎉 YOU WON',
+                                      'YOU WON',
                                       style: GoogleFonts.poppins(
                                         fontSize: 9 * s,
                                         fontWeight: FontWeight.w700,
@@ -878,7 +883,7 @@ class _ActiveCardState extends State<_ActiveCard>
                         builder: (_, __) => Transform.translate(
                           offset: Offset(
                               -14 * s * _hand.value, -8 * s * _hand.value),
-                          child: Text('👆', style: TextStyle(fontSize: 26 * s)),
+                          child: Icon(Icons.touch_app_rounded, size: 30 * s, color: const Color(0xFF5A0A14), shadows: const <Shadow>[Shadow(color: Color(0xCCFFFFFF), blurRadius: 6)]),
                         ),
                       ),
                     ),

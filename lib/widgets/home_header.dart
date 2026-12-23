@@ -7,7 +7,7 @@ import 'header_video_cache.dart';
 
 class HeaderCategory {
   final String name;
-  final String icon; // emoji like '🫙' or image URL
+  final String icon; // picture: asset path or image URL
   final String? badge; // e.g. 'New'
   const HeaderCategory(this.name, this.icon, {this.badge});
 }
@@ -231,9 +231,9 @@ class _HomeHeaderState extends State<HomeHeader> with WidgetsBindingObserver {
 
   String get _greeting {
     final h = DateTime.now().hour;
-    if (h < 12) return 'Good Morning 👋';
-    if (h < 17) return 'Good Afternoon 👋';
-    return 'Good Evening 👋';
+    if (h < 12) return 'Good Morning';
+    if (h < 17) return 'Good Afternoon';
+    return 'Good Evening';
   }
 
   @override

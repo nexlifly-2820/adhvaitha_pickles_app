@@ -51,20 +51,9 @@ class ApiService {
 
   // 3. Get User Orders History
   static Future<List<dynamic>> getUserOrders(String userId) async {
-    try {
-      final response = await http
-          .get(Uri.parse("$baseUrl/user_orders.php?user_id=$userId"))
-          .timeout(const Duration(seconds: 10));
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data is List) return data;
-        if (data is Map && data['orders'] is List) return data['orders'];
-      }
-    } catch (e) {
-      debugPrint('ApiService error fetching user orders: $e');
-    }
-    return [];
+    // Closed: the old server's order list had no login check. Orders come from
+    // https://admin.adhvaithafoods.in/api/me/orders (OrderManager.mergeServerOrders).
+    return <dynamic>[];
   }
 
   // 4. Save Shipping Address
@@ -81,45 +70,15 @@ class ApiService {
     String area = '',
     String addressType = 'Home',
   }) async {
-    try {
-      final response = await http
-          .post(
-            Uri.parse("$baseUrl/addresses.php"),
-            headers: _headers,
-            body: jsonEncode({
-              'user_id': userId,
-              'title': title,
-              'full_address': fullAddress,
-            }),
-          )
-          .timeout(const Duration(seconds: 10));
-
-      if (response.statusCode == 200) {
-        final res = jsonDecode(response.body);
-        return res['success'] == true || res['status'] == 'success';
-      }
-    } catch (e) {
-      debugPrint('ApiService error saving address: $e');
-    }
+    // Closed: addresses are saved only to the customer's own list in the admin (AddressBook → /api/me/addresses).
     return false;
   }
 
   // 5. Get User Addresses
   static Future<List<dynamic>> getUserAddresses(String userId) async {
-    try {
-      final response = await http
-          .get(Uri.parse("$baseUrl/user_addresses.php?user_id=$userId"))
-          .timeout(const Duration(seconds: 10));
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data is List) return data;
-        if (data is Map && data['addresses'] is List) return data['addresses'];
-      }
-    } catch (e) {
-      debugPrint('ApiService error fetching user addresses: $e');
-    }
-    return [];
+    // Closed: the old server's address list had no login check. Addresses come from
+    // https://admin.adhvaithafoods.in/api/me/addresses (AddressBook).
+    return <dynamic>[];
   }
 
   // 6. Submit Contact Inquiry

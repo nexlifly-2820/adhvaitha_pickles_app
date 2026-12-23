@@ -50,8 +50,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   Map<String, dynamic> _t = {
     'taglineStart': 'Great taste delivered at', 'taglineAccent': 'lowest rate',
     'subtitle': 'Handmade in Andhra kitchens, packed with love', 'buttonText': 'Log in with email',
-    'sheetTitle': 'Welcome to our kitchen', 'cardTitle': 'Your kitchen details ✍️', 'otpSheetTitle': 'Almost there',
-    'otpTitle': 'Check your email ✉️', 'welcomeTitle': 'Namaskaram 🙏', 'welcomeLine': 'Your royal kitchen is ready',
+    'sheetTitle': 'Welcome to our kitchen', 'cardTitle': 'Your kitchen details', 'otpSheetTitle': 'Almost there',
+    'otpTitle': 'Check your email', 'welcomeTitle': 'Namaskaram', 'welcomeLine': 'Your royal kitchen is ready',
     'welcomeBack': 'Welcome back', 'privacyUrl': '', 'termsUrl': '', 'otpLength': 6, 'resendSeconds': 30,
   };
   List<String> _wall = [
@@ -230,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     if (code.length != 6) return;
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
-    String err = 'Wrong code, please try again ✏️';
+    String err = 'Wrong code, please try again';
     try {
       final r = await http
           .post(Uri.parse('${widget.apiBase}/auth/otp/verify'),
@@ -515,13 +515,13 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                     child: Text((_savedName ?? '?').isEmpty ? '?' : _savedName![0].toUpperCase(), style: GoogleFonts.rozhaOne(fontSize: 22, color: _red)))),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${_t['welcomeBack']}, ${(_savedName ?? '').split(' ').first} 👋', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.rozhaOne(fontSize: 20, color: _maroon)),
+              Text('${_t['welcomeBack']}, ${(_savedName ?? '').split(' ').first}', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.rozhaOne(fontSize: 20, color: _maroon)),
               Text(_savedEmail ?? '', style: GoogleFonts.poppins(fontSize: 11.5, color: _muted)),
             ])),
           ]),
         ),
         const SizedBox(height: 12),
-        _Press(onTap: _busy ? () {} : _useSaved, child: _maroonButton(_busy ? '📨 Sending code…' : 'Send code to $_savedEmail →', true)),
+        _Press(onTap: _busy ? () {} : _useSaved, child: _maroonButton(_busy ? 'Sending code…' : 'Send code to $_savedEmail →', true)),
         if (_waOn) ...[
           const SizedBox(height: 10),
           _waButton(),
@@ -550,7 +550,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   Widget _sheet(double bottomPad) {
     final otp = _step == _Step.otp;
     final canGo = true;
-    final label = _busy ? (otp ? '⏳ Signing you in…' : '📨 Sending code…') : (otp ? 'Verify & continue →' : 'Continue →');
+    final label = _busy ? (otp ? 'Signing you in…' : 'Sending code…') : (otp ? 'Verify & continue →' : 'Continue →');
     return Container(
       padding: EdgeInsets.fromLTRB(20, 12, 20, bottomPad),
       decoration: BoxDecoration(color: _cream, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
@@ -653,7 +653,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
           Row(children: [
             Expanded(child: Text('${_t['otpTitle']}', style: GoogleFonts.kalam(fontSize: 18, fontWeight: FontWeight.w700, color: _maroon))),
             AnimatedBuilder(animation: _loop, builder: (_, __) => Transform.translate(offset: Offset(0, -4 * math.sin(_loop.value * 2 * math.pi).abs()),
-                child: const Text('📩', style: TextStyle(fontSize: 24)))),
+                child: const Icon(Icons.mark_email_unread_rounded, size: 26, color: _maroon))),
           ]),
           Text.rich(TextSpan(style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF7A5A44)), children: [
             TextSpan(text: 'We sent a $_len-digit code to '),
