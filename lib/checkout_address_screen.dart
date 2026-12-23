@@ -28,6 +28,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'parcel_scene.dart' show CartonTopClip;
 import 'package:flutter/services.dart';
 import 'package:geocoding/geocoding.dart';
 import 'address_book.dart';
@@ -151,6 +152,8 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
       _bump++;
     });
   }
+
+  bool get _addingNew => _selectedId == null && AddressBook().addresses.isNotEmpty;
 
   Widget _savedPicker() {
     final List<DeliveryAddress> list = AddressBook().addresses;
@@ -462,10 +465,11 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
               AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOut,
-                height: kb ? 176.0 : 300.0,
+                // smaller parcel; hidden while typing or while adding a new address, so the form has room
+                height: (kb || _addingNew) ? 0.0 : 200.0,
                 child: FittedBox(
                   fit: BoxFit.contain,
-                  child: SizedBox(width: 390, height: 300, child: _parcel()),
+                  child: SizedBox(width: 390, height: 268, child: _parcel()),
                 ),
               ),
               Expanded(child: _sheet(mq)),
@@ -519,89 +523,38 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
   }
 
   // ───────── parcel (designed at 390 × 300, scaled by FittedBox) ─────────
+  // 3D carton: a rendered box picture (assets/images/checkout_parcel_box_v2.webp) with the live courier
+  // label laid flat on its top face. The label is the same _label() as before, so it still fills in
+  // as the customer types — only the look of the box changed.
   Widget _parcel() {
     return Center(
-      child: Transform(
-        alignment: const Alignment(0, 0.2),
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.0011)
-          ..rotateX(0.31)
-          ..rotateZ(-0.035),
-        child: Container(
-          width: 342,
-          height: 280,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[Color(0xFFD4A86F), Color(0xFFC4935A), Color(0xFFB07F48)],
+      child: SizedBox(
+        width: 390,
+        height: 268,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            Positioned(
+              left: 0, right: 0, top: 0, height: 268,
+              child: Image.asset('assets/images/checkout_parcel_box_v2.webp', fit: BoxFit.contain,
+                  errorBuilder: (BuildContext c, Object e, StackTrace? s) => const SizedBox.shrink()),
             ),
-            boxShadow: <BoxShadow>[BoxShadow(color: const Color(0xFF462808).withOpacity(0.55), blurRadius: 40, offset: const Offset(0, 30), spreadRadius: -18)],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: <Widget>[
-                const Positioned.fill(child: CustomPaint(painter: _KraftPainter())),
-                // tape band across the middle
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 123,
-                  height: 34,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: <Color>[Colors.white.withOpacity(0.16), Colors.white.withOpacity(0.05), Colors.black.withOpacity(0.06)],
-                      ),
-                    ),
+            // courier label on the box top; FittedBox keeps it inside this area at any text length
+            Positioned.fill(
+              child: ClipPath(
+                clipper: const CartonTopClip(),
+                child: Stack(children: <Widget>[
+                  Positioned(
+                    left: 75,
+                    top: 24,
+                    width: 240,
+                    height: 180,
+                    child: FittedBox(fit: BoxFit.contain, child: Transform.rotate(angle: -0.02, child: _label())),
                   ),
-                ),
-                // printed logo on the box
-                Positioned(
-                  right: 14,
-                  top: 150,
-                  child: Transform.rotate(
-                    angle: 0.07,
-                    child: Opacity(
-                      opacity: 0.5,
-                      child: Column(
-                        children: <Widget>[
-                          ColorFiltered(
-                            colorFilter: const ColorFilter.mode(Color(0xFF5A2D0A), BlendMode.srcATop),
-                            child: Image.asset(widget.logoAsset, width: 60, height: 60, errorBuilder: (BuildContext c, Object e, StackTrace? s) => const SizedBox(width: 60, height: 60)),
-                          ),
-                          Text('HANDLE WITH\nLOVE', textAlign: TextAlign.center, style: GoogleFonts.rozhaOne(fontSize: 11, height: 1.1, letterSpacing: 1, color: const Color(0xFF5A2D0A))),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                // fragile stamp
-                Positioned(
-                  left: 22,
-                  bottom: 18,
-                  child: Transform.rotate(
-                    angle: -0.05,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(border: Border.all(color: const Color(0xFF8C1E1E).withOpacity(0.45), width: 1.5), borderRadius: BorderRadius.circular(3)),
-                      child: Text('FRAGILE · GLASS JARS', style: GoogleFonts.poppins(fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 2, color: const Color(0xFF8C1E1E).withOpacity(0.55))),
-                    ),
-                  ),
-                ),
-                // twine
-                const Positioned(left: 168, top: -4, bottom: -4, width: 6, child: _Twine(vertical: true)),
-                const Positioned(left: -4, right: -4, top: 215, height: 6, child: _Twine(vertical: false)),
-                // courier label (on top of the twine so it is always readable)
-                Positioned(left: 18, top: 16, child: _label()),
-              ],
+                ]),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -648,7 +601,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
                       children: <Widget>[
                         Text('AMBHUJAKSHI · SHIP TO', style: GoogleFonts.poppins(fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.5, color: const Color(0xFF151515))),
                         const Spacer(),
-                        Image.asset(widget.logoAsset, width: 22, height: 22, errorBuilder: (BuildContext c, Object e, StackTrace? s) => const SizedBox(width: 22, height: 22)),
+                        Image.asset('assets/images/ambhujakshi_amma.png', width: 24, height: 24, fit: BoxFit.contain, errorBuilder: (BuildContext c, Object e, StackTrace? s) => const SizedBox(width: 24, height: 24)),
                       ],
                     ),
                   ),
@@ -729,7 +682,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
       child: Stack(
         children: <Widget>[
           ListView(
-            padding: EdgeInsets.fromLTRB(18, 22, 18, 100 + mq.padding.bottom),
+            padding: EdgeInsets.fromLTRB(18, 22, 18, 76 + mq.padding.bottom),
             children: <Widget>[
               Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 8), decoration: BoxDecoration(color: const Color(0xFFDACDB8), borderRadius: BorderRadius.circular(2)))),
               _savedPicker(),
@@ -788,7 +741,9 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
               ),
             ],
           ),
-          Positioned(left: 16, right: 16, bottom: 16 + mq.padding.bottom, child: _bottomBar()),
+          // slim pay bar; hidden while the keyboard is open so it never covers the field being typed
+          if (mq.viewInsets.bottom == 0)
+            Positioned(left: 24, right: 24, bottom: 12 + mq.padding.bottom, child: _bottomBar()),
         ],
       ),
     );
@@ -991,34 +946,28 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
   Widget _bottomBar() {
     final String amount = widget.amountToPay == widget.amountToPay.roundToDouble() ? widget.amountToPay.toStringAsFixed(0) : widget.amountToPay.toStringAsFixed(2);
     return Container(
-      height: 56,
-      padding: const EdgeInsets.only(left: 16, right: 7),
+      height: 46,
+      padding: const EdgeInsets.only(left: 18, right: 5),
       decoration: BoxDecoration(
         color: _dark,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: <BoxShadow>[BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 24, offset: const Offset(0, 14), spreadRadius: -14)],
+        borderRadius: BorderRadius.circular(23),
+        boxShadow: <BoxShadow>[BoxShadow(color: Colors.black.withOpacity(0.35), blurRadius: 14, offset: const Offset(0, 6), spreadRadius: -8)],
       ),
       child: Row(
         children: <Widget>[
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('To pay', style: GoogleFonts.poppins(fontSize: 10, color: const Color(0xFFBFA987))),
-              Text('₹$amount', style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w700, color: const Color(0xFFF6E7C8))),
-            ],
-          ),
+          Text('To pay ', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFFBFA987))),
+          Text('₹$amount', style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w700, color: const Color(0xFFF6E7C8))),
           const Spacer(),
           _PressButton(
             onTap: _saving ? null : _continue,
             child: Container(
-              height: 42,
+              height: 36,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: const Color(0xFFF2D9A6), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: const Color(0xFFF2D9A6), borderRadius: BorderRadius.circular(18)),
               child: _saving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _dark))
-                  : Text('Continue to Billing →', style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w700, color: _dark)),
+                  : Text('Continue →', style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w700, color: _dark)),
             ),
           ),
         ],

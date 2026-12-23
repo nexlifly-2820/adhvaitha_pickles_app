@@ -57,4 +57,4 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/AMBHUJAKSHI  logo.png"
+  image_path: "assets/images/app_icon_1024.png"

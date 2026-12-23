@@ -373,12 +373,12 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
           animation: _confetti, builder: (_, __) => CustomPaint(painter: _ConfettiPainter(_confetti.value))))),
         // soft fade so the list slides under the checkout bar
         if (items.isNotEmpty)
-          Positioned(left: 0, right: 0, bottom: 0, height: 96 + bottom, child: IgnorePointer(child: DecoratedBox(
+          Positioned(left: 0, right: 0, bottom: 0, height: 70 + bottom, child: IgnorePointer(child: DecoratedBox(
             decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
                 colors: [_bg.withOpacity(0), _bg.withOpacity(.92), _bg]))))),
         // docked just above the bottom bar
         if (items.isNotEmpty)
-          Positioned(left: 12, right: 12, bottom: 12 + bottom, child: _SlideToCheckout(
+          Positioned(left: 28, right: 28, bottom: 10 + bottom, child: _SlideToCheckout(
             label: 'Slide to checkout · ${_rs(_d(bill['total']))}',
             onDone: () => widget.onCheckout?.call(bill),
           )),
@@ -893,12 +893,12 @@ class _SlideToCheckoutState extends State<_SlideToCheckout> with TickerProviderS
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
-        final max = c.maxWidth - 64;
+        final max = c.maxWidth - 50;
         return Container(
-          height: 62, clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
+          height: 48, clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
               gradient: const LinearGradient(colors: [Color(0xFFB3122A), Color(0xFF8A0F22), Color(0xFF5A0818)], stops: [0, .55, 1]),
-              boxShadow: [BoxShadow(color: const Color(0xFF780A1E).withOpacity(.8), blurRadius: 30, offset: const Offset(0, 18), spreadRadius: -14)]),
+              boxShadow: [BoxShadow(color: const Color(0xFF780A1E).withOpacity(.45), blurRadius: 16, offset: const Offset(0, 8), spreadRadius: -8)]),
           child: Stack(children: [
             AnimatedBuilder(animation: _shine, builder: (_, __) {
               final k = _shine.value / .4;
@@ -909,11 +909,11 @@ class _SlideToCheckoutState extends State<_SlideToCheckout> with TickerProviderS
             }),
             Center(child: Opacity(
               opacity: (1 - _x / max * 1.4).clamp(0.0, 1.0),
-              child: Padding(padding: const EdgeInsets.only(left: 60), child: Text('${widget.label}  »»',
-                  style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w800, color: const Color(0xFFFFE3C2)))),
+              child: Padding(padding: const EdgeInsets.only(left: 44), child: Text('${widget.label}  »',
+                  style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w700, color: const Color(0xFFFFE3C2)))),
             )),
             Positioned(
-              left: 6 + _x, top: 6,
+              left: 4 + _x, top: 4,
               child: GestureDetector(
                 onHorizontalDragUpdate: _done ? null : (d) => setState(() => _x = (_x + d.delta.dx).clamp(0, max)),
                 onHorizontalDragEnd: _done ? null : (_) {
@@ -929,10 +929,10 @@ class _SlideToCheckoutState extends State<_SlideToCheckout> with TickerProviderS
                   }
                 },
                 child: Container(
-                  width: 52, height: 50, alignment: Alignment.center,
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(15),
+                  width: 42, height: 40, alignment: Alignment.center,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
                       gradient: const LinearGradient(colors: [Color(0xFFFFE3A0), Color(0xFFF2A93B)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-                  child: Text(_done ? '✓' : '🛵', style: const TextStyle(fontSize: 24, color: Color(0xFF3A0612), fontWeight: FontWeight.w800)),
+                  child: Icon(_done ? Icons.check_rounded : Icons.delivery_dining_rounded, size: 22, color: const Color(0xFF3A0612)),
                 ),
               ),
             ),

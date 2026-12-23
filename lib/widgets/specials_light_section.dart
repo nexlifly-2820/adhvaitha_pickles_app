@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,16 +41,6 @@ class SpecialsLightSection extends StatefulWidget {
 
 class _SpecialsLightSectionState extends State<SpecialsLightSection> {
   static const _imgW = 1312.0, _imgH = 1199.0;
-  static const _cols = [
-    [66.0, 442.0],
-    [472.0, 844.0],
-    [874.0, 1248.0]
-  ];
-  static const _rows = [
-    [507.0, 790.0],
-    [817.0, 1106.0]
-  ];
-
   StreamSubscription? _sub;
   List<LotusItem> _liveItems = [];
 
@@ -99,41 +90,62 @@ class _SpecialsLightSectionState extends State<SpecialsLightSection> {
     final h = _imgH * k;
     final s = w / 390;
 
-    final displayItems = _effectiveItems;
+    final displayItems = _effectiveItems.take(12).toList();
+
+    // Cards are drawn in code (not baked into the picture), 3 per row; a shorter last row is
+    // centred, and the section grows or shrinks with the number of specials — never an empty card.
+    final cw = 376 * k, ch = 283 * k, gapX = 30 * k, gapY = 27 * k;
+    const headH = 500.0, topCards = 507.0;
+    final rows = (displayItems.length / 3).ceil();
+    final cardsTop = topCards * k;
+    final total = cardsTop + rows * ch + (rows - 1).clamp(0, 99) * gapY + 72 * k;
 
     return SizedBox(
       width: w,
-      height: h,
+      height: total,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: Image.asset(
-              widget.background,
-              fit: BoxFit.fill,
-              errorBuilder: (_, __, ___) => Container(
-                color: const Color(0xFFFFF8EC),
-              ),
-            ),
-          ),
-          for (var i = 0; i < displayItems.length && i < 6; i++)
-            Positioned(
-              left: _cols[i % 3][0] * k,
-              top: _rows[i ~/ 3][0] * k,
-              width: (_cols[i % 3][1] - _cols[i % 3][0]) * k,
-              height: (_rows[i ~/ 3][1] - _rows[i ~/ 3][0]) * k,
-              child: _Tile(
-                item: displayItems[i],
-                s: s,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  if (widget.onTap != null) {
-                    widget.onTap!(displayItems[i]);
-                  } else {
-                    _openItemProduct(context, displayItems[i]);
-                  }
-                },
-              ),
-            ),
+          // header (lotus, arch, title) + plain body that stretches to fit the rows
+          Positioned(left: 0, right: 0, top: 0, height: headH * k,
+              child: Image.asset('assets/images/ambhujakshi_specials_head.png', fit: BoxFit.fill,
+                  errorBuilder: (_, __, ___) => Container(color: const Color(0xFFFBF0DF)))),
+          Positioned(left: 0, right: 0, top: headH * k - 1, bottom: 0,
+              child: Image.asset('assets/images/ambhujakshi_specials_body.png', fit: BoxFit.fill,
+                  errorBuilder: (_, __, ___) => Container(color: const Color(0xFFFBF0DF)))),
+          for (var i = 0; i < displayItems.length; i++)
+            Builder(builder: (_) {
+              final r = i ~/ 3;
+              final inRow = math.min(3, displayItems.length - r * 3);
+              final rowW = inRow * cw + (inRow - 1) * gapX;
+              final x0 = (w - rowW) / 2;
+              final c = i % 3;
+              return Positioned(
+                left: x0 + c * (cw + gapX),
+                top: cardsTop + r * (ch + gapY),
+                width: cw,
+                height: ch,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDF8EE),
+                    borderRadius: BorderRadius.circular(22 * k),
+                    border: Border.all(color: const Color(0xFFEAD7B0), width: 1.2),
+                    boxShadow: [BoxShadow(color: const Color(0xFF8A5A1A).withValues(alpha: 0.10), blurRadius: 8, offset: const Offset(0, 3))],
+                  ),
+                  child: _Tile(
+                    item: displayItems[i],
+                    s: s,
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      if (widget.onTap != null) {
+                        widget.onTap!(displayItems[i]);
+                      } else {
+                        _openItemProduct(context, displayItems[i]);
+                      }
+                    },
+                  ),
+                ),
+              );
+            }),
         ],
       ),
     );

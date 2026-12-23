@@ -463,7 +463,7 @@ class _PotlamCardState extends State<_PotlamCard> with TickerProviderStateMixin 
   // ---------- back: newspaper story ----------
   Widget _back(double s) {
     final StorySnack it = widget.item;
-    final String place = it.place.isNotEmpty ? it.place.toUpperCase() : <String>['VIJAYAWADA', 'GUNTUR', 'RAJAHMUNDRY', 'NELLORE'][widget.index % 4];
+    final String place = it.place.isNotEmpty ? it.place.toUpperCase() : 'DESHMUKHI KITCHEN'; // only real places
     return Container(
       width: 166 * s,
       height: 338 * s,
@@ -483,7 +483,7 @@ class _PotlamCardState extends State<_PotlamCard> with TickerProviderStateMixin 
         Container(
           padding: EdgeInsets.symmetric(vertical: 2 * s),
           decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _kInk, width: .8))),
-          child: Text('$place · SINCE ${it.since ?? '1982'} · ${_rs(_weights[_sel].price)}',
+          child: Text('$place${it.since != null ? ' · SINCE ${it.since}' : ''} · ${_rs(_weights[_sel].price)}',
               textAlign: TextAlign.center, style: GoogleFonts.poppins(fontSize: 7.5 * s, color: const Color(0xFF7A6A55))),
         ),
         SizedBox(height: 7 * s),

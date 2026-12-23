@@ -206,10 +206,18 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF073E2E),
+      backgroundColor: const Color(0xFFFFF8EC),
       body: Stack(
         fit: StackFit.expand,
         children: [
+          // 0. Logo on cream while the video loads (same as the phone's launch screen)
+          if (!_isVideoInitialized)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 60),
+                child: Image.asset('assets/images/splash_logo.png', width: 240, fit: BoxFit.contain),
+              ),
+            ),
           // 1. Background Video Player (Fit to screen / box cover)
           if (_isVideoInitialized && _videoController != null)
             SizedBox.expand(
