@@ -1,3 +1,4 @@
+import 'widgets/home_signoff.dart';
 import 'package:flutter/material.dart';
 import 'widgets/offscreen_pause.dart';
 import 'widgets/heritage_video_section.dart';
@@ -138,7 +139,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       return;
     }
     if (top == null || !_scrollController.hasClients) return;
-    final double target = (_scrollController.offset + top - _stripBottom - 4)
+    final double target = (_scrollController.offset + top - _stripBottom - 16)
         .clamp(0.0, _scrollController.position.maxScrollExtent);
     _stripScrolling = true;
     await _scrollController.animateTo(target, duration: const Duration(milliseconds: 650), curve: Curves.easeInOutCubic);
@@ -721,6 +722,20 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 const AutoBannerCarousel(banners: <BannerItem>[]),
                 KeyedSubtree(key: _secKeys['offers'], child: const SectionTitle(TitleKind.offers)),
                 const OffersSection(),
+                KeyedSubtree(key: _secKeys['festive'], child: const SectionTitle(TitleKind.festive, padding: EdgeInsets.only(top: 12, bottom: 2))),
+                FestivalSection(
+                  api: FestivalApi('https://admin.adhvaithafoods.in/api'),
+                  onOpenProducts: (title, link) => AppNavigator.push(context, ProductListingPage(category: '${link['category'] ?? title}')),
+                  onAddToCart: (p) {
+                    HapticFeedback.lightImpact();
+                    final String unit = p.unit.trim().isNotEmpty ? p.unit.trim() : '1 pack';
+                    CartManager().addToCart(productFor(p.name, image: p.image, price: p.price.toDouble(), weights: <String, double>{unit: p.price.toDouble()}, category: 'Festival Specials'), weight: unit);
+                    ScaffoldMessenger.maybeOf(context)?..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text('${p.name} added to cart'), behavior: SnackBarBehavior.floating, duration: const Duration(seconds: 2)));
+                  },
+                  onProductTap: (p) {
+                    AppNavigator.push(context, ProductDetailPage(product: productFor(p.name, image: p.image, price: p.price.toDouble(), category: 'Festival Specials'), allProducts: allProducts));
+                  },
+                ),
                 KeyedSubtree(key: _secKeys['recent'], child: const SectionTitle(TitleKind.recent)),
                 const RecentlyViewedSection(),
                 // Best Sellers block (redesigned): story banner, offer chips, store grid, combo banner, Amma's Bestsellers row
@@ -755,6 +770,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     AppNavigator.push(context, ProductDetailPage(product: match, allProducts: allProducts));
                   },
                 ),
+                const SectionTitle(TitleKind.andhra),
+                _buildHeroBanner(),
                 KeyedSubtree(key: _secKeys['specials'], child: const SectionTitle(TitleKind.specials)),
                 const SpecialsLightSection(items: []),
                 KeyedSubtree(key: _secKeys['pickles'], child: const SectionTitle(TitleKind.pickle, padding: EdgeInsets.only(top: 12, bottom: 2))),
@@ -771,6 +788,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   },
                   onViewAll: () => AppNavigator.push(context, const ProductListingPage(category: 'Pickles')),
                 ),
+                if (homeVideoConfig['enabled'] != false && _isHomeVideoInitialized && _homeVideoController != null) const SectionTitle(TitleKind.kitchen),
+                _buildHomeVideoSection(),
                 KeyedSubtree(key: _secKeys['snacks'], child: const SectionTitle(TitleKind.snackStory, padding: EdgeInsets.only(top: 12, bottom: 2))),
                 const SnacksStoryFlip(items: []),
                 KeyedSubtree(key: _secKeys['kadai'], child: const SectionTitle(TitleKind.kadai, padding: EdgeInsets.only(top: 12, bottom: 2))),
@@ -784,24 +803,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 ComboHomeSection(apiBase: 'https://admin.adhvaithafoods.in/api', onAdded: _openCartTab),
                 KeyedSubtree(key: _secKeys['pairing'], child: const SectionTitle(TitleKind.pairing, padding: EdgeInsets.only(top: 12, bottom: 2))),
                 _buildPerfectPairings(),
-                KeyedSubtree(key: _secKeys['festive'], child: const SectionTitle(TitleKind.festive, padding: EdgeInsets.only(top: 12, bottom: 2))),
-                FestivalSection(
-                  api: FestivalApi('https://admin.adhvaithafoods.in/api'),
-                  onOpenProducts: (title, link) => AppNavigator.push(context, ProductListingPage(category: '${link['category'] ?? title}')),
-                  onAddToCart: (p) {
-                    HapticFeedback.lightImpact();
-                    final String unit = p.unit.trim().isNotEmpty ? p.unit.trim() : '1 pack';
-                    CartManager().addToCart(productFor(p.name, image: p.image, price: p.price.toDouble(), weights: <String, double>{unit: p.price.toDouble()}, category: 'Festival Specials'), weight: unit);
-                    ScaffoldMessenger.maybeOf(context)?..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text('${p.name} added to cart'), behavior: SnackBarBehavior.floating, duration: const Duration(seconds: 2)));
-                  },
-                  onProductTap: (p) {
-                    AppNavigator.push(context, ProductDetailPage(product: productFor(p.name, image: p.image, price: p.price.toDouble(), category: 'Festival Specials'), allProducts: allProducts));
-                  },
-                ),
-                if (homeVideoConfig['enabled'] != false && _isHomeVideoInitialized && _homeVideoController != null) const SectionTitle(TitleKind.kitchen),
-                _buildHomeVideoSection(),
-                const SectionTitle(TitleKind.andhra),
-                _buildHeroBanner(),
                 // Heritage in Motion video — Admin → Heritage Showcase video
                 const HeritageVideoSection(),
                 const SectionTitle(TitleKind.promise, padding: EdgeInsets.only(top: 12, bottom: 2)),
@@ -813,11 +814,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 const ReviewsLettersSection(apiUrl: 'https://admin.adhvaithafoods.in/api/home/reviews'),
                 if (allProducts.any((p) => p.reviews.isNotEmpty)) const SectionTitle(TitleKind.families),
                 _buildTestimonials(),
-                const SectionTitle(TitleKind.heart),
-                _buildSweetsQuoteBanner(),
+                const HomeSignOff(),
                 const SizedBox(height: 40),
-                _buildNexliflyFooter(),
-                const SizedBox(height: 60),
               ].map<Widget>((Widget w) => w is SizedBox ? w : OffscreenPause(child: w)).toList(),
             ),
           ),

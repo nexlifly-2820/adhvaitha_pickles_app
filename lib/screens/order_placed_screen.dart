@@ -94,6 +94,7 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen>
         if (r.statusCode == 200) {
           final d = jsonDecode(r.body) as Map<String, dynamic>;
           _s = Map<String, dynamic>.from(d['settings'] ?? {});
+          _s!['logo'] = 'assets/images/AMBHUJAKSHI  logo.png'; // always the new Ambhujakshi logo
           _o = Map<String, dynamic>.from(d['order'] ?? {});
         }
       }

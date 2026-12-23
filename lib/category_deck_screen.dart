@@ -32,6 +32,7 @@ import 'models.dart';
 import 'navigation_util.dart';
 import 'product_detail_page.dart';
 import 'product_manager.dart';
+import 'widgets/love_button.dart';
 
 Color _hex(String? s, Color fb) {
   if (s == null || s.isEmpty) return fb;
@@ -507,7 +508,6 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
   Widget _card(DeckProduct p, BoxConstraints c) {
     final v = _v(p);
     final photo = p.photos.isEmpty ? p.thumb : p.photos[(_alt && p.photos.length > 1) ? 1 : 0];
-    final bool wished = _wish.contains(p.id);
     return Container(
       width: c.maxWidth, height: c.maxHeight,
       clipBehavior: Clip.antiAlias,
@@ -525,17 +525,16 @@ class _CategoryDeckScreenState extends State<CategoryDeckScreen> with TickerProv
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _lLine)),
               child: Text(_clean(p.tag).toUpperCase(), style: GoogleFonts.poppins(fontSize: 10.5, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: _lMaroon)),
             )),
-          Positioned(right: 10, top: 10, child: GestureDetector(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => wished ? _wish.remove(p.id) : _wish.add(p.id));
-              widget.onWishlist?.call(p.id);
-            },
-            child: Container(
-              width: 38, height: 38,
-              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: _lLine)),
-              child: Icon(wished ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 19, color: const Color(0xFFC0392B)),
-            ),
+          Positioned(right: 10, top: 10, child: LoveButton(
+            name: p.name,
+            image: p.thumb.isNotEmpty ? p.thumb : photo,
+            price: v?.price ?? 0,
+            category: '',
+            size: 19,
+            box: 38,
+            circleColor: Colors.white,
+            fillColor: const Color(0xFFC0392B),
+            outlineColor: const Color(0xFFC0392B),
           )),
         ])),
         Container(

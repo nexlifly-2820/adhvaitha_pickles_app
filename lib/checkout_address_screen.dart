@@ -28,7 +28,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'parcel_scene.dart' show CartonTopClip;
+import 'parcel_scene.dart' show CartonTopClip, CartonFloat;
 import 'package:flutter/services.dart';
 import 'package:geocoding/geocoding.dart';
 import 'address_book.dart';
@@ -528,7 +528,9 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
   // as the customer types — only the look of the box changed.
   Widget _parcel() {
     return Center(
-      child: SizedBox(
+      child: CartonFloat(
+        paused: MediaQuery.of(context).viewInsets.bottom > 0, // still while typing
+        child: SizedBox(
         width: 390,
         height: 268,
         child: Stack(
@@ -556,6 +558,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> with Sing
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -646,7 +646,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   }
 
   Widget _logo(double s) {
-    final url = (_d?.s['logo'] ?? '') as String;
+    const url = ''; // always the new Ambhujakshi logo (bundled)
     return url.startsWith('http')
         ? buildSmartImage(url, width: s, height: s, fit: BoxFit.contain)
         : Image.asset('assets/images/AMBHUJAKSHI  logo.png',

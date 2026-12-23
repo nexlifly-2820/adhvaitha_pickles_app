@@ -476,36 +476,51 @@ class _FestivalSectionState extends State<FestivalSection> {
   // ---------------- HERO (246 units tall) ----------------
   Widget _hero(FestivalConfig cfg, FestivalTheme t, double s) {
     return SizedBox(
-      height: 246 * s,
-      child: Stack(clipBehavior: Clip.none, children: [
+      height: 272 * s,
+      child: Stack(clipBehavior: Clip.hardEdge, children: [
         Positioned.fill(child: CustomPaint(painter: _HeroBgPainter(t))),
         if (cfg.art.isNotEmpty)
           Positioned(
-            right: 12 * s, top: 20 * s, width: 112 * s, height: 82 * s,
+            right: 10 * s, top: 26 * s, width: 120 * s, height: 96 * s,
             child: _img(cfg.art, fit: BoxFit.contain),
           ),
         Positioned(
-          left: 20 * s, top: 32 * s, right: 125 * s,
+          left: 20 * s, top: 30 * s, right: 142 * s,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(cfg.kicker,
-                  style: GoogleFonts.poppins(
-                      color: t.kicker, fontSize: 11.6 * s, fontWeight: FontWeight.w600, letterSpacing: 4 * s)),
-              SizedBox(height: 2 * s),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(cfg.title,
-                    style: GoogleFonts.cinzelDecorative(
-                        color: t.title, fontSize: 30 * s, fontWeight: FontWeight.w700, height: 1.1, letterSpacing: .3)),
+                child: Text(cfg.kicker.toUpperCase(),
+                    maxLines: 1,
+                    style: GoogleFonts.poppins(color: t.kicker, fontSize: 10.5 * s, fontWeight: FontWeight.w700, letterSpacing: 2.6 * s)),
+              ),
+              SizedBox(height: 6 * s),
+              Text(cfg.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.playfairDisplay(
+                      color: t.title, fontSize: 22 * s, fontWeight: FontWeight.w700, height: 1.15)),
+              SizedBox(height: 10 * s),
+              GestureDetector(
+                onTap: cfg.tiles.isEmpty ? null : () => widget.onOpenProducts?.call(cfg.title, cfg.tiles.first.link),
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 12 * s, vertical: 5 * s),
+                  decoration: BoxDecoration(color: t.kicker, borderRadius: BorderRadius.circular(20 * s)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text('Shop now', style: GoogleFonts.poppins(color: t.tile, fontSize: 11 * s, fontWeight: FontWeight.w700)),
+                    SizedBox(width: 4 * s),
+                    Icon(Icons.arrow_forward_rounded, size: 13 * s, color: t.tile),
+                  ]),
+                ),
               ),
             ],
           ),
         ),
         for (var i = 0; i < cfg.tiles.length && i < 4; i++)
           Positioned(
-            left: (10 + i * 95.0) * s, top: 114 * s, width: 85 * s, height: 117 * s,
+            left: (10 + i * 95.0) * s, top: 140 * s, width: 85 * s, height: 117 * s,
             child: _tile(cfg.tiles[i], t, s),
           ),
       ]),
@@ -563,143 +578,72 @@ class _FestivalSectionState extends State<FestivalSection> {
 
   // ---------------- STRIP (21 units) ----------------
   Widget _strip(FestivalConfig cfg, FestivalTheme t, double s) {
-    const cream = Color(0xFFF8E4C0);
-    final styles = [
-      GoogleFonts.fraunces(color: cream, fontSize: 8.6 * s, fontWeight: FontWeight.w600, letterSpacing: .3),
-      GoogleFonts.poppins(color: cream, fontSize: 8.4 * s, fontWeight: FontWeight.w700, letterSpacing: .4),
-      GoogleFonts.poppins(color: cream, fontSize: 8.6 * s, fontWeight: FontWeight.w500, letterSpacing: 1.6),
-    ];
-    final end = TextStyle(color: cream.withOpacity(.9), fontSize: 6.5 * s, letterSpacing: 2.5);
-    final kids = <Widget>[Text('◆ ·', style: end)];
-    for (var i = 0; i < cfg.strip.length; i++) {
-      if (i > 0) kids.add(Text('●', style: TextStyle(color: cream.withOpacity(.85), fontSize: 3.5 * s)));
-      kids.add(Text(cfg.strip[i], style: styles[i % styles.length]));
+    const ink = Color(0xFF7A4A12);
+    IconData ic(String x) {
+      final l = x.toLowerCase();
+      if (l.contains('deliver')) return Icons.local_shipping_outlined;
+      if (l.contains('gift')) return Icons.card_giftcard_rounded;
+      return Icons.local_offer_outlined;
     }
-    kids.add(Text('· ◆', style: end));
+    String clean(String x) => x.replaceAll(RegExp(r'[^\x00-\x7F₹]'), '').trim();
     return Container(
-      height: 21 * s,
-      color: t.strip,
-      padding: EdgeInsets.symmetric(horizontal: 7 * s),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: kids),
+      margin: EdgeInsets.fromLTRB(12 * s, 10 * s, 12 * s, 0),
+      padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 8 * s),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1D6),
+        borderRadius: BorderRadius.circular(12 * s),
+        border: Border.all(color: const Color(0xFFF0D9A8)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(children: [
+          for (var i = 0; i < cfg.strip.length; i++) ...[
+            if (i > 0) SizedBox(width: 14 * s),
+            Icon(ic(cfg.strip[i]), size: 14 * s, color: ink),
+            SizedBox(width: 5 * s),
+            Text(clean(cfg.strip[i]), style: GoogleFonts.poppins(color: ink, fontSize: 11 * s, fontWeight: FontWeight.w500)),
+          ],
+        ]),
+      ),
     );
   }
 
   // ---------------- FESTIVE SPECIALS TABS ----------------
   Widget _chips(FestivalConfig cfg, FestivalTheme t, double s) {
-    // slot positions: selected tab = 16 (left foot) + 110.5 + 6 ; others = 87
-    final lefts = <double>[];
-    double x = 0;
-    for (var i = 0; i < cfg.chips.length; i++) {
-      if (i == _chip) {
-        x += 16;
-        lefts.add(x);
-        x += 110.5 + 6;
-      } else {
-        lefts.add(x);
-        x += 87;
-      }
-    }
-    final totalW = math.max(390.0, x + 16);
-
-    return Container(
-      color: t.chipBg,
-      padding: EdgeInsets.only(top: 12 * s),
-      child: Column(children: [
-        Text.rich(TextSpan(children: [
-          TextSpan(text: '• ◆  ', style: TextStyle(color: t.accent, fontSize: 7 * s, letterSpacing: 2)),
-          TextSpan(
-              text: cfg.chipsTitle,
-              style: GoogleFonts.poppins(
-                  color: const Color(0xFF6B1A27),
-                  fontSize: 12.6 * s,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2.7 * s,
-                  height: 16 / 12.6)),
-          TextSpan(text: '  ◆ •', style: TextStyle(color: t.accent, fontSize: 7 * s, letterSpacing: 2)),
-        ])),
-        SizedBox(height: 6 * s),
-        SizedBox(
-          height: 111 * s,
-          child: Stack(children: [
-            Positioned(left: 0, right: 0, bottom: 0, height: 1.4, child: ColoredBox(color: t.tileBorder)),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(
-                width: totalW * s,
-                height: 111 * s,
-                child: Stack(clipBehavior: Clip.none, children: [
-                  for (var i = 0; i < cfg.chips.length; i++)
-                    Positioned(
-                      left: lefts[i] * s,
-                      top: 0,
-                      width: (i == _chip ? 110.5 : 87) * s,
-                      height: 111 * s,
-                      child: _chipItem(cfg.chips[i], i == _chip, t, s, () {
-                        setState(() => _chip = i);
-                        _loadProducts(cfg.chips[i].link, cfg.chips[i].products);
-                      }),
-                    ),
-                ]),
+    return SizedBox(
+      height: 58 * s,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.fromLTRB(12 * s, 14 * s, 12 * s, 8 * s),
+        itemCount: cfg.chips.length,
+        separatorBuilder: (_, __) => SizedBox(width: 8 * s),
+        itemBuilder: (_, i) {
+          final bool on = i == _chip;
+          return GestureDetector(
+            onTap: () {
+              setState(() => _chip = i);
+              _loadProducts(cfg.chips[i].link, cfg.chips[i].products);
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              alignment: Alignment.center,
+              padding: EdgeInsets.symmetric(horizontal: 16 * s),
+              decoration: BoxDecoration(
+                color: on ? const Color(0xFF8E1B22) : Colors.white,
+                borderRadius: BorderRadius.circular(20 * s),
+                border: Border.all(color: on ? const Color(0xFF8E1B22) : const Color(0xFFEAD9BD)),
               ),
+              child: Text(cfg.chips[i].title.replaceAll('\n', ' '),
+                  style: GoogleFonts.poppins(
+                      color: on ? Colors.white : const Color(0xFF5A3A1A), fontSize: 12.5 * s, fontWeight: on ? FontWeight.w600 : FontWeight.w500)),
             ),
-          ]),
-        ),
-      ]),
+          );
+        },
+      ),
     );
   }
 
-  Widget _chipItem(FestivalTile c, bool on, FestivalTheme t, double s, VoidCallback onTap) {
-    final label = Positioned(
-      left: 0, right: 0, top: 68 * s,
-      child: Text(c.title,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          style: GoogleFonts.poppins(
-              color: on ? const Color(0xFF333333) : const Color(0xFF474747),
-              fontSize: 12.2 * s,
-              height: 15.6 / 12.2,
-              fontWeight: FontWeight.w500)),
-    );
-
-    if (on) {
-      return GestureDetector(
-        onTap: onTap,
-        child: CustomPaint(
-          painter: _TabPainter(fill: const Color(0xFFFFFAEF), line: t.tileBorder, s: s),
-          child: Stack(children: [
-            Positioned(
-              left: 0, right: 0, top: 3 * s,
-              child: Center(
-                child: SizedBox(width: 66 * s, height: 56 * s, child: _img(c.image, fit: BoxFit.contain)),
-              ),
-            ),
-            label,
-          ]),
-        ),
-      );
-    }
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Stack(children: [
-        Positioned(
-          left: 0, right: 0, top: 2 * s,
-          child: Center(
-            child: Container(
-              width: 57 * s,
-              height: 57 * s,
-              padding: EdgeInsets.all(4 * s),
-              decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEFE0C2)),
-              child: _img(c.image, fit: BoxFit.contain),
-            ),
-          ),
-        ),
-        label,
-      ]),
-    );
-  }
-
-  // ---------------- PRODUCT ROW ----------------
   Widget _productRow(double s) {
     if (_loadingProducts && _products.isEmpty) {
       return SizedBox(height: 210 * s, child: const Center(child: CircularProgressIndicator()));

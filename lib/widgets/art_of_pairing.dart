@@ -676,7 +676,15 @@ class _PairingHomeCardState extends State<PairingHomeCard> with SingleTickerProv
                                   ),
                                 );
                               },
-                              child: Text(c.name, key: ValueKey<String>('n${c.id}'), textAlign: TextAlign.center, style: GoogleFonts.greatVibes(fontSize: 28, color: _rose)),
+                              child: Padding(
+                                key: ValueKey<String>('n${c.id}'),
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                // one line, shrinks for long names so it never runs into the price line
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(c.name, maxLines: 1, textAlign: TextAlign.center, style: GoogleFonts.greatVibes(fontSize: 28, height: 1.1, color: _rose)),
+                                ),
+                              ),
                             ),
                           ),
                           Positioned(
@@ -709,7 +717,11 @@ class _PairingHomeCardState extends State<PairingHomeCard> with SingleTickerProv
                                   gradient: const LinearGradient(colors: <Color>[Color(0xFFD6336C), _maroon]),
                                   boxShadow: const <BoxShadow>[BoxShadow(color: Color(0x99C2185B), blurRadius: 20, offset: Offset(0, 10), spreadRadius: -8)],
                                 ),
-                                child: Text('💞 ${d.settings.buttonText}  ›', style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                                  const Icon(Icons.favorite_rounded, size: 15, color: Colors.white),
+                                  const SizedBox(width: 6),
+                                  Text('${d.settings.buttonText}  ›', style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                                ]),
                               ),
                             ),
                           ),
@@ -1307,7 +1319,11 @@ class _PairingScreenState extends State<PairingScreen> with TickerProviderStateM
                 ),
                 child: _busy
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                    : Text('💞 Add both · ${_rs(_wt.price)}', maxLines: 1, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                    : Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                        const Icon(Icons.favorite_rounded, size: 15, color: Colors.white),
+                        const SizedBox(width: 6),
+                        Text('Add both · ${_rs(_wt.price)}', maxLines: 1, style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+                      ]),
               ),
             )
           : Container(
