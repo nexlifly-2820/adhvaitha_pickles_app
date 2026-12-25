@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'combo_shared.dart';
 import 'combo_box_screen.dart';
+import '../home_refresh.dart';
 
 const Color _maroon = Color(0xFF7A1426);
 const Color _gold = Color(0xFFC9963F);
@@ -34,13 +35,17 @@ class _ComboHomeSectionState extends State<ComboHomeSection> with SingleTickerPr
     super.initState();
     _loop = AnimationController(vsync: this, duration: const Duration(milliseconds: 10500));
     _load();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
   }
 
   @override
   void dispose() {
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
     _loop.dispose();
     super.dispose();
   }
+
+  void _onHomeRefresh() => _load(); // pull-to-refresh on Home
 
   Future<void> _load() async {
     try {

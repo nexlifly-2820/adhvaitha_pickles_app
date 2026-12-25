@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Backup of the original PNG pictures (kept on this computer only)
+/_png_originals/

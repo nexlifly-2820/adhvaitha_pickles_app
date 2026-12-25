@@ -16,6 +16,7 @@ import '../product_manager.dart';
 import '../product_lookup.dart';
 import '../app_config_repository.dart';
 import '../image_util.dart';
+import '../home_refresh.dart';
 
 // ============================ MODELS ============================
 
@@ -203,13 +204,18 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
     super.initState();
     _prepare();
     _listenToSpicesConfig();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
     // No auto-advance: after the grind the podi + card stay; the user changes product.
     widget.selector?.addListener(_onSelector);
     WidgetsBinding.instance.addPostFrameCallback((_) => _t.forward(from: _kSink));
   }
 
-  void _listenToSpicesConfig() {
-    _sub = AppConfigRepository().getSpicesStream().listen((data) {
+  // pull-to-refresh on Home: load again; the screen keeps what it shows until new data arrives
+  void _onHomeRefresh() => _listenToSpicesConfig(refresh: true);
+
+  void _listenToSpicesConfig({bool refresh = false}) {
+    _sub?.cancel();
+    _sub = freshOnly(AppConfigRepository().getSpicesStream(), refresh).listen((data) {
       if (!mounted) return;
       if (data.isNotEmpty) {
         final parsed = SpiceData.fromJson(data);
@@ -298,6 +304,7 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
   void dispose() {
     widget.selector?.removeListener(_onSelector);
     _sub?.cancel();
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
     _t.dispose();
     _loop.dispose();
     _chips.dispose();

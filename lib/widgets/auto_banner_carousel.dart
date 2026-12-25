@@ -8,6 +8,7 @@ import '../product_listing_page.dart';
 import '../navigation_util.dart';
 import '../app_config_repository.dart';
 import '../image_util.dart';
+import '../home_refresh.dart';
 
 class BannerItem {
   final String id, image;
@@ -53,11 +54,16 @@ class _AutoBannerCarouselState extends State<AutoBannerCarousel> {
   void initState() {
     super.initState();
     _listenToBannersConfig();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
     _start();
   }
 
-  void _listenToBannersConfig() {
-    _sub = AppConfigRepository().getAutoBannersStream().listen((data) {
+  // pull-to-refresh on Home: load again; the screen keeps what it shows until new data arrives
+  void _onHomeRefresh() => _listenToBannersConfig(refresh: true);
+
+  void _listenToBannersConfig({bool refresh = false}) {
+    _sub?.cancel();
+    _sub = freshOnly(AppConfigRepository().getAutoBannersStream(), refresh).listen((data) {
       if (!mounted) return;
       if (data.isNotEmpty) {
         final parsed = data.map((e) => BannerItem.fromJson(e)).toList();
@@ -83,6 +89,7 @@ class _AutoBannerCarouselState extends State<AutoBannerCarousel> {
   @override
   void dispose() {
     _sub?.cancel();
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
     _t?.cancel();
     _pc.dispose();
     super.dispose();

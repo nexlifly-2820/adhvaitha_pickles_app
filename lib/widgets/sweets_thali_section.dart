@@ -17,6 +17,7 @@ import '../product_lookup.dart';
 import '../app_config_repository.dart';
 import '../image_util.dart';
 import 'emoji_icon.dart';
+import '../home_refresh.dart';
 
 // ============================ MODELS ============================
 
@@ -177,6 +178,7 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
   void initState() {
     super.initState();
     _listenToSweetsConfig();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
     widget.selector?.addListener(_onSelector);
     _schedule();
   }
@@ -186,8 +188,12 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
     if (i >= 0 && i < _n) _go(i, user: true);
   }
 
-  void _listenToSweetsConfig() {
-    _sub = AppConfigRepository().getSweetsStream().listen((data) {
+  // pull-to-refresh on Home: load again; the screen keeps what it shows until new data arrives
+  void _onHomeRefresh() => _listenToSweetsConfig(refresh: true);
+
+  void _listenToSweetsConfig({bool refresh = false}) {
+    _sub?.cancel();
+    _sub = freshOnly(AppConfigRepository().getSweetsStream(), refresh).listen((data) {
       if (!mounted) return;
       // Only what the admin "Sweets" tab saved (version 2) is used; older saves are ignored
       // so the built-in sweets show until the admin saves.
@@ -256,6 +262,7 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
   @override
   void dispose() {
     _sub?.cancel();
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
     _timer?.cancel();
     widget.selector?.removeListener(_onSelector);
     for (final c in [_turn, _pop, _card, _loop, _fast]) {

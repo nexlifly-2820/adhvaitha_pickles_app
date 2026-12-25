@@ -17,6 +17,7 @@ import '../product_manager.dart';
 import '../product_lookup.dart';
 import '../app_config_repository.dart';
 import '../image_util.dart';
+import '../home_refresh.dart';
 
 // ============================ MODELS ============================
 
@@ -166,6 +167,7 @@ class _FreshPicksSectionState extends State<FreshPicksSection>
     _rise.value = 1;
     _tags.forward();
     _listenToFreshPicksConfig();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
     widget.selector?.addListener(_onSelector);
     _schedule();
   }
@@ -175,8 +177,12 @@ class _FreshPicksSectionState extends State<FreshPicksSection>
     if (i >= 0 && i < _p.length) _go(i, user: true);
   }
 
-  void _listenToFreshPicksConfig() {
-    _sub = AppConfigRepository().getFreshPicksStream().listen((data) {
+  // pull-to-refresh on Home: load again; the screen keeps what it shows until new data arrives
+  void _onHomeRefresh() => _listenToFreshPicksConfig(refresh: true);
+
+  void _listenToFreshPicksConfig({bool refresh = false}) {
+    _sub?.cancel();
+    _sub = freshOnly(AppConfigRepository().getFreshPicksStream(), refresh).listen((data) {
       if (!mounted) return;
       // Only what the admin "Fresh Picks" tab saved (version 2) is used; older saves are ignored
       // so the built-in kadai products show until the admin saves.
@@ -239,6 +245,7 @@ class _FreshPicksSectionState extends State<FreshPicksSection>
   @override
   void dispose() {
     _sub?.cancel();
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
     _timer?.cancel();
     widget.selector?.removeListener(_onSelector);
     for (final c in [_fire, _sway, _rise, _sink, _info, _tags]) {

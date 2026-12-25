@@ -31,6 +31,7 @@ import '../user_manager.dart';
 import '../product_manager.dart';
 import '../product_lookup.dart';
 import '../image_util.dart';
+import '../home_refresh.dart';
 
 Color _hex(String? s, Color fb) {
   if (s == null || s.isEmpty) return fb;
@@ -135,10 +136,12 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
     super.initState();
     _ticker = createTicker(_tick)..start();
     _load(); // no built-in sample letters: real (admin / approved) letters only
+    HomeRefresh.tick.addListener(_onHomeRefresh);
   }
 
   @override
   void dispose() {
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
     _ticker.dispose();
     _auto?.cancel();
     _score.dispose(); _ring.dispose(); _shine.dispose();
@@ -168,7 +171,9 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
       'Every jar leaves my kitchen the way it did for my own family — sun-dried, hand-mixed and sealed with care. Tasted something you loved? Write to me.';
   static const String _firstText = 'Tasted something you loved? Be the first to write to Amma — your letter could hang right here.';
 
-  Future<void> _load() async {
+  void _onHomeRefresh() => _load(refresh: true); // pull-to-refresh on Home
+
+  Future<void> _load({bool refresh = false}) async {
     // Customer letters the admin approved in Reviews, plus letters saved in admin. Only approved letters are in this doc.
     Map<String, dynamic> j = <String, dynamic>{};
     try {
@@ -176,6 +181,7 @@ class _ReviewsLettersSectionState extends State<ReviewsLettersSection> with Tick
     } catch (e) {
       debugPrint('Reviews fetch failed: $e');
     }
+    if (refresh && j.isEmpty) return; // could not load: keep the letters on screen
     final Map settings = (j['settings'] is Map) ? j['settings'] as Map : const {};
     if (settings['enabled']?.toString() == 'false') {
       if (mounted) setState(() => _hidden = true);

@@ -9,6 +9,7 @@ import '../navigation_util.dart';
 import '../api_service.dart';
 import '../image_util.dart';
 import '../product_lookup.dart';
+import '../home_refresh.dart';
 
 class Ingredient {
   final String name, image;
@@ -100,6 +101,7 @@ class _SnacksStoryFlipState extends State<SnacksStoryFlip> {
   void initState() {
     super.initState();
     _listenToStorySnacks();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
   }
 
   bool _enabled = true;
@@ -108,6 +110,8 @@ class _SnacksStoryFlipState extends State<SnacksStoryFlip> {
 
   // Only what the admin "Snacks with a Story" tab saved (version 2) is used; older saves are ignored
   // so the built-in snacks show until the admin saves.
+  void _onHomeRefresh() => _listenToStorySnacks(); // pull-to-refresh on Home
+
   Future<void> _listenToStorySnacks() async {
     try {
       final Map<String, dynamic> d = await ApiService.getAppConfig('story_snacks');
@@ -128,6 +132,7 @@ class _SnacksStoryFlipState extends State<SnacksStoryFlip> {
 
   @override
   void dispose() {
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
     _sub?.cancel();
     super.dispose();
   }

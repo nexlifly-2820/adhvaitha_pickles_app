@@ -14,6 +14,7 @@ import '../image_util.dart';
 import 'specials_lotus_eye_screen.dart';
 import '../cart_manager.dart';
 import '../cart_page.dart';
+import '../home_refresh.dart';
 
 class LotusItem {
   final String id, name, image;
@@ -48,10 +49,15 @@ class _SpecialsLightSectionState extends State<SpecialsLightSection> {
   void initState() {
     super.initState();
     _listenToSpecialsConfig();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
   }
 
-  void _listenToSpecialsConfig() {
-    _sub = AppConfigRepository().getSpecialsLightStream().listen((data) {
+  // pull-to-refresh on Home: load again; the screen keeps what it shows until new data arrives
+  void _onHomeRefresh() => _listenToSpecialsConfig(refresh: true);
+
+  void _listenToSpecialsConfig({bool refresh = false}) {
+    _sub?.cancel();
+    _sub = freshOnly(AppConfigRepository().getSpecialsLightStream(), refresh).listen((data) {
       if (!mounted) return;
       if (data.isNotEmpty) {
         // Only use what the new admin manager saved (it always has sizes/prices).
@@ -70,6 +76,7 @@ class _SpecialsLightSectionState extends State<SpecialsLightSection> {
   @override
   void dispose() {
     _sub?.cancel();
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
     super.dispose();
   }
 

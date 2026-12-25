@@ -35,6 +35,7 @@ import 'models.dart';
 import 'cart_manager.dart';
 import 'navigation_util.dart';
 import 'product_detail_page.dart';
+import 'main.dart';
 
 class WishItem {
   final String productId, variantId, name, image, note; // note: "₹40 OFF" / "BACK!" / ""
@@ -285,6 +286,16 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
     Future.delayed(const Duration(milliseconds: 1800), e.remove);
   }
 
+  // opened as a page -> go back; opened as the Wishlist tab -> go to Home
+  void _goBack() {
+    final NavigatorState nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop();
+    } else {
+      MainScreen.of(context)?.selectTab('home');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
@@ -318,7 +329,7 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
               colors: [_wall, _wall, _wall.withOpacity(0)], stops: const [0, .9, 1])),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              _chip(const Icon(Icons.arrow_back_rounded, size: 20, color: _ink), widget.onBack ?? () => Navigator.maybePop(context), square: true),
+              _chip(const Icon(Icons.arrow_back_rounded, size: 20, color: _ink), widget.onBack ?? _goBack, square: true),
               const Spacer(),
               _chip(Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.share_rounded, size: 14, color: _rose),

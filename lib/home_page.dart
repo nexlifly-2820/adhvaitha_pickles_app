@@ -63,6 +63,10 @@ import 'widgets/recently_viewed_section.dart';
 import 'recently_viewed_store.dart';
 import 'product_lookup.dart';
 import 'widgets/emoji_icon.dart';
+import 'home_refresh.dart';
+import 'real_reviews.dart';
+import 'site_content.dart';
+import 'widgets/offline_banner.dart';
 
 class HomePage extends StatefulWidget {
   /// set by the home screen: bottom bar → tap Home again → smooth scroll to top
@@ -431,8 +435,28 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     if (mounted) setState(() {});
   }
 
-  void _startConfigListeners() {
-    _bannersSub = AppConfigRepository().getBannersStream().listen((data) {
+  // Pull-to-refresh: load Home again. What is on screen stays until the new data arrives.
+  Future<void> _refreshHome() async {
+    final Stopwatch sw = Stopwatch()..start();
+    if (!OfflineBanner.online.value) {
+      // no internet: keep everything as it is
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      return;
+    }
+    _startConfigListeners(refresh: true); // banners, coupons, deals, categories, delivery and the rest
+    ProductManager().init(); // products, prices and stock
+    HomeCategoriesStore.load(); // category strip
+    HomeOffersStore.load(); // offers
+    SiteContent().load(force: true); // shop texts
+    await RealReviews.reload(); // ratings from approved reviews
+    HomeRefresh.bump(); // every section loads its own data again
+    final int left = 900 - sw.elapsedMilliseconds; // keep the loader visible for a moment
+    if (left > 0) await Future<void>.delayed(Duration(milliseconds: left));
+  }
+
+  void _startConfigListeners({bool refresh = false}) {
+    _bannersSub?.cancel();
+    _bannersSub = freshOnly(AppConfigRepository().getBannersStream(), refresh).listen((data) {
       if (mounted) {
         setState(() {
           banners = data['main'] ?? [];
@@ -441,31 +465,38 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       }
     });
 
-    _couponsSub = AppConfigRepository().getCouponsStream().listen((data) {
+    _couponsSub?.cancel();
+    _couponsSub = freshOnly(AppConfigRepository().getCouponsStream(), refresh).listen((data) {
       if (mounted) setState(() => activeCoupons = data);
     });
 
-    _storiesSub = AppConfigRepository().getStoriesStream().listen((data) {
+    _storiesSub?.cancel();
+    _storiesSub = freshOnly(AppConfigRepository().getStoriesStream(), refresh).listen((data) {
       if (mounted) setState(() => stories = data);
     });
 
-    _bentoSub = AppConfigRepository().getBentoConfigStream().listen((data) {
+    _bentoSub?.cancel();
+    _bentoSub = freshOnly(AppConfigRepository().getBentoConfigStream(), refresh).listen((data) {
       if (mounted) setState(() => bentoConfig = data);
     });
 
-    _dealsSub = AppConfigRepository().getDealsStream().listen((data) {
+    _dealsSub?.cancel();
+    _dealsSub = freshOnly(AppConfigRepository().getDealsStream(), refresh).listen((data) {
       if (mounted) setState(() => dealsConfig = data);
     });
 
-    _packagingSub = AppConfigRepository().getPackagingStream().listen((data) {
+    _packagingSub?.cancel();
+    _packagingSub = freshOnly(AppConfigRepository().getPackagingStream(), refresh).listen((data) {
       if (mounted) setState(() => packagingList = data);
     });
 
-    _categoriesSub = AppConfigRepository().getCategoriesStream().listen((data) {
+    _categoriesSub?.cancel();
+    _categoriesSub = freshOnly(AppConfigRepository().getCategoriesStream(), refresh).listen((data) {
       if (mounted) setState(() => categoryList = data);
     });
 
-    _deliverySub = AppConfigRepository().getDeliveryConfigStream().listen((data) {
+    _deliverySub?.cancel();
+    _deliverySub = freshOnly(AppConfigRepository().getDeliveryConfigStream(), refresh).listen((data) {
       CartManager().setDeliveryConfig(
         (data['base_fee'] ?? 40.0).toDouble(),
         (data['free_threshold'] ?? 500.0).toDouble(),
@@ -474,7 +505,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       );
     });
 
-    _homeVideoSub = AppConfigRepository().getHomeVideoConfigStream().listen((data) {
+    // the header video is not reloaded on refresh
+    _homeVideoSub ??= AppConfigRepository().getHomeVideoConfigStream().listen((data) {
       if (mounted) {
         setState(() { homeVideoConfig = data; _homeConfigLoaded = true; });
         final String hu = (data['header_video_enabled'] == false) ? '' : (data['header_video_url'] ?? data['video_url'] ?? data['header_video'] ?? data['url'] ?? data['video'] ?? 'https://media.nexlifly.in/videos/home-video.mp4').toString().trim();
@@ -490,20 +522,24 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       }
     });
 
-    _pairingsSub = AppConfigRepository().getPairingsStream().listen((data) {
+    _pairingsSub?.cancel();
+    _pairingsSub = freshOnly(AppConfigRepository().getPairingsStream(), refresh).listen((data) {
       debugPrint("Pairings stream received data: $data");
       if (mounted) setState(() => pairingList = data);
     });
 
-    _heritageSub = AppConfigRepository().getHeritageBannerStream().listen((data) {
+    _heritageSub?.cancel();
+    _heritageSub = freshOnly(AppConfigRepository().getHeritageBannerStream(), refresh).listen((data) {
       if (mounted) setState(() => heritageBanner = data);
     });
 
-    _trendingSub = AppConfigRepository().getTrendingSearchesStream().listen((data) {
+    _trendingSub?.cancel();
+    _trendingSub = freshOnly(AppConfigRepository().getTrendingSearchesStream(), refresh).listen((data) {
       if (mounted) setState(() => trendingKeywords = data);
     });
 
-    _configSub = AppConfigRepository().getAppStateStream().listen((data) {
+    _configSub?.cancel();
+    _configSub = freshOnly(AppConfigRepository().getAppStateStream(), refresh).listen((data) {
       if (mounted) {
         setState(() {
           inventoryThreshold = (data['inventory_threshold'] ?? 10).toInt();
@@ -511,7 +547,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       }
     });
 
-    _productsSub = ProductRepository().getProductsStream().listen((data) {
+    _productsSub ??= ProductRepository().getProductsStream().listen((data) {
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -642,9 +678,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F5EC),
       body: Stack(children: [
-        CustomScrollView(
+        RefreshIndicator(
+          // pull down: a loader comes down and Home loads again (the page itself stays put)
+          onRefresh: _refreshHome,
+          color: const Color(0xFF7A1426),
+          backgroundColor: Colors.white,
+          edgeOffset: MediaQuery.of(context).padding.top,
+          displacement: 36,
+          child: CustomScrollView(
         controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
+        physics: const TopStopScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         cacheExtent: 600,
         slivers: [
           SliverToBoxAdapter(
@@ -821,7 +864,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             ),
           ),
         ],
-      ),
+      )),
         // sticky copy of the strip once the real one scrolls off the top
         Positioned(
           top: 0,

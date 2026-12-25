@@ -9,6 +9,7 @@ import 'love_button.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import '../api_service.dart';
+import '../home_refresh.dart';
 
 // ============================ MODELS ============================
 
@@ -156,6 +157,13 @@ class _FestivalSectionState extends State<FestivalSection> {
   void initState() {
     super.initState();
     _load();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
+  }
+
+  @override
+  void dispose() {
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
+    super.dispose();
   }
 
   static final Map<String, dynamic> _defaultFestival = <String, dynamic>{
@@ -391,16 +399,20 @@ class _FestivalSectionState extends State<FestivalSection> {
         ]
       };
 
-  Future<void> _load() async {
+  void _onHomeRefresh() => _load(refresh: true); // pull-to-refresh on Home
+
+  Future<void> _load({bool refresh = false}) async {
     FestivalConfig cfg = FestivalConfig.fromJson(_defaultFestival);
+    bool loaded = false;
     // What the admin "Festive Specials" tab saved (version 2) wins; older data is ignored.
     try {
       final Map<String, dynamic> d = await ApiService.getAppConfig('festive_section');
+      loaded = d.isNotEmpty;
       if ('${d['version'] ?? ''}' == '2' && d['festival'] is Map) {
         cfg = FestivalConfig.fromJson(Map<String, dynamic>.from(d['festival'] as Map));
       }
     } catch (_) {}
-    if (!mounted) return;
+    if (!mounted || (refresh && !loaded)) return; // refresh could not load: keep the screen
     if (!cfg.enabled) {
       setState(() => _cfg = null);
       return;

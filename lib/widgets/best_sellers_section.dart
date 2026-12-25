@@ -29,6 +29,7 @@ import '../api_service.dart';
 import '../real_reviews.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'emoji_icon.dart';
+import '../home_refresh.dart';
 
 // ============================ MODELS ============================
 
@@ -93,6 +94,13 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
   void initState() {
     super.initState();
     _load();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
+  }
+
+  @override
+  void dispose() {
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
+    super.dispose();
   }
 
   String _abs(String u) {
@@ -101,7 +109,9 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
     return u.startsWith('/') ? '$origin$u' : '$origin/$u';
   }
 
-  Future<void> _load() async {
+  void _onHomeRefresh() => _load(refresh: true); // pull-to-refresh on Home
+
+  Future<void> _load({bool refresh = false}) async {
     await RealReviews.ensureLoaded();
     final fallbackJson = <String, dynamic>{
       "settings": {
@@ -392,7 +402,7 @@ class _BestSellersLoaderState extends State<BestSellersLoader> {
       ]
     };
 
-    if (mounted) setState(() => _data = BestSellersData.fromJson(fallbackJson));
+    if (mounted && !(refresh && _data != null)) setState(() => _data = BestSellersData.fromJson(fallbackJson));
 
     // Only what the admin "Best Sellers" tab saved (version 2) is used; older saves are ignored
     // so the built-in brass-bowl products show until the admin saves.

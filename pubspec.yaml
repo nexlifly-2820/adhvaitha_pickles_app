@@ -48,6 +48,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    # Big photos in assets/images keep their .png names but hold WebP data (same look, much smaller app).
+    # Originals are in _png_originals/ (not in git).
     - assets/images/
     - assets/spice_widget.html
     - assets/category_turntable.html

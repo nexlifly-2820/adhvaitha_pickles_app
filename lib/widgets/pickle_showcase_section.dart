@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../api_service.dart';
 import '../image_util.dart';
 import 'love_button.dart';
+import '../home_refresh.dart';
 
 const Color _green = Color(0xFF0C831F);
 const Color _greenDark = Color(0xFF086015);
@@ -303,13 +304,17 @@ class _PickleShowcaseSectionState extends State<PickleShowcaseSection> {
   void initState() {
     super.initState();
     _load();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
   }
 
   @override
   void dispose() {
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
     _pills.dispose();
     super.dispose();
   }
+
+  void _onHomeRefresh() => _load(); // pull-to-refresh on Home
 
   Future<void> _load() async {
     try {

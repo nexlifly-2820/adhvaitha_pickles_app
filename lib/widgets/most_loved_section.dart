@@ -18,6 +18,7 @@ import '../app_config_repository.dart';
 import '../image_util.dart';
 import 'most_loved_all_page.dart';
 import '../real_reviews.dart';
+import '../home_refresh.dart';
 
 // ============================ MODELS ============================
 
@@ -172,12 +173,17 @@ class _MostLovedSectionState extends State<MostLovedSection>
     super.initState();
     _ch.value = 1;
     _listenToMostLovedConfig();
+    HomeRefresh.tick.addListener(_onHomeRefresh);
     RealReviews.ensureLoaded().then((_) { if (mounted) setState(() {}); });
     _start();
   }
 
-  void _listenToMostLovedConfig() {
-    _sub = AppConfigRepository().getMostLovedStream().listen((data) {
+  // pull-to-refresh on Home: load again; the screen keeps what it shows until new data arrives
+  void _onHomeRefresh() => _listenToMostLovedConfig(refresh: true);
+
+  void _listenToMostLovedConfig({bool refresh = false}) {
+    _sub?.cancel();
+    _sub = freshOnly(AppConfigRepository().getMostLovedStream(), refresh).listen((data) {
       if (!mounted) return;
       // Only use what the new admin "Most Loved" tab saved (version 2); older saves are ignored
       // so the built-in bowls show until the admin saves.
@@ -260,6 +266,7 @@ class _MostLovedSectionState extends State<MostLovedSection>
   @override
   void dispose() {
     _sub?.cancel();
+    HomeRefresh.tick.removeListener(_onHomeRefresh);
     _timer?.cancel();
     for (final c in [_ch, _loop, _rays, _progress]) {
       c.dispose();

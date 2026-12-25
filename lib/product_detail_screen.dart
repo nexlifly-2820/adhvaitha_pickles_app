@@ -41,6 +41,8 @@ import 'new_look_images.dart';
 import 'widgets/delivery_check.dart';
 import 'widgets/reviews_letters_section.dart' show showWriteToAmmaSheet;
 import 'widgets/emoji_icon.dart';
+import 'wishlist_manager.dart';
+import 'wishlist_page.dart';
 
 const _red = Color(0xFF9E1424), _ink = Color(0xFF2A1A12), _muted = Color(0xFF8A7660), _bg = Color(0xFFFBF6EF);
 const _green = Color(0xFF1E7A46), _line = Color(0xFFEFE4D2), _faint = Color(0xFFA88B68);
@@ -436,14 +438,55 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12),
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(.3), blurRadius: 10, offset: const Offset(0, 4), spreadRadius: -6)]), child: c));
 
+  String _wishName(Map p) => '${p['name'] ?? _local?.name ?? widget.product?.name ?? ''}'.trim();
+
+  // filled heart when this product is already in the customer's wishlist
+  bool _isSaved(Map p) => widget.onWishlist != null ? _saved : WishlistManager().isFavoriteName(_wishName(p));
+
+  // heart on the product page: save to / remove from the wishlist (same as the hearts on Home)
+  void _toggleWishlist(Map p) {
+    if (widget.onWishlist != null) {
+      HapticFeedback.selectionClick();
+      setState(() => _saved = !_saved);
+      widget.onWishlist!.call(widget.productId, _saved);
+      return;
+    }
+    final String name = _wishName(p);
+    if (name.isEmpty) return;
+    final Product? local = _local;
+    final double price = (local == null || local.weightPriceMap.isEmpty) ? 0 : local.weightPriceMap.values.first;
+    final bool now = WishlistManager().toggleByName(name, image: local?.image ?? '', price: price, category: local?.category ?? 'Specials');
+    if (now) {
+      HapticFeedback.mediumImpact();
+    } else {
+      HapticFeedback.selectionClick();
+    }
+    setState(() {});
+    final ScaffoldMessengerState? m = ScaffoldMessenger.maybeOf(context);
+    if (m == null) return;
+    m
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        backgroundColor: const Color(0xFF2A1410),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        content: Text(now ? '$name saved to your wishlist' : 'Removed from wishlist',
+            style: GoogleFonts.poppins(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.white)),
+        action: now
+            ? SnackBarAction(
+                label: 'VIEW',
+                textColor: const Color(0xFFFFC2D6),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WishlistPage())),
+              )
+            : null,
+      ));
+  }
+
   Widget _nav(Map p) => Row(children: [
         _round(const Icon(Icons.arrow_back_rounded, size: 19, color: _ink), () => Navigator.maybePop(context)),
         const Spacer(),
-        _round(Icon(_saved ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 18, color: _saved ? const Color(0xFFE8486B) : _ink), () {
-          HapticFeedback.selectionClick();
-          setState(() => _saved = !_saved);
-          widget.onWishlist?.call(widget.productId, _saved);
-        }),
+        _round(Icon(_isSaved(p) ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 18, color: _isSaved(p) ? const Color(0xFFE8486B) : _ink), () => _toggleWishlist(p)),
         const SizedBox(width: 8),
         _round(const Icon(Icons.ios_share_rounded, size: 18, color: _ink), () => widget.onShare?.call(widget.productId, p['name'] ?? '')),
         const SizedBox(width: 8),
