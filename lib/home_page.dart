@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'widgets/offscreen_pause.dart';
 import 'widgets/heritage_video_section.dart';
 import 'package:flutter/services.dart';
+import 'api_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:video_player/video_player.dart';
@@ -26,6 +27,7 @@ import 'main.dart';
 import 'search_page.dart';
 import 'navigation_util.dart';
 import 'product_manager.dart';
+import 'shop_catalog.dart';
 import 'product_repository.dart';
 import 'app_config_repository.dart';
 import 'journey_components.dart';
@@ -103,6 +105,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   };
   bool _stripScrolling = false;
   bool _stripPinned = false;
+  // where each section was last seen (scroll offset), so the strip can jump back to it
+  final Map<String, double> _secOffset = <String, double>{};
 
   double get _stripBottom => MediaQuery.of(context).padding.top + kStripHeight;
 
@@ -137,7 +141,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       return;
     }
     setState(() => _selectedCategoryIndex = i);
-    final double? top = _sectionTop(t);
+    double? top = _sectionTop(t);
+    if (top == null && _scrollController.hasClients) top = await _findSection(t);
     if (top == null && t == 'groceries') {
       // shelf hidden (no grocery products yet / turned off) -> open the Groceries store instead
       AppNavigator.push(context, const ProductListingPage(category: 'Groceries'));
@@ -151,6 +156,32 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _stripScrolling = false;
   }
 
+  /// sections far away are not built yet: go to where it was last seen, or step down until it appears
+  Future<double?> _findSection(String t) async {
+    _stripScrolling = true;
+    try {
+      final ScrollPosition pos = _scrollController.position;
+      final double? seen = _secOffset[t];
+      if (seen != null) {
+        _scrollController.jumpTo((seen - _stripBottom - 16).clamp(0.0, pos.maxScrollExtent));
+        await WidgetsBinding.instance.endOfFrame;
+        final double? top = _sectionTop(t);
+        if (top != null) return top;
+      }
+      for (int k = 0; k < 80; k++) {
+        final double next = _scrollController.offset + pos.viewportDimension * 0.8;
+        if (_scrollController.offset >= pos.maxScrollExtent - 1) break;
+        _scrollController.jumpTo(next.clamp(0.0, pos.maxScrollExtent));
+        await WidgetsBinding.instance.endOfFrame;
+        final double? top = _sectionTop(t);
+        if (top != null) return top;
+      }
+      return null;
+    } finally {
+      _stripScrolling = false;
+    }
+  }
+
   /// moves the red underline to the section currently under the strip
   void _syncStripToScroll() {
     if (_stripScrolling || !mounted) return;
@@ -160,6 +191,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     double best = -1e9;
     for (final String t in _secKeys.keys) {
       final double? top = _sectionTop(t);
+      if (top != null && _scrollController.hasClients) _secOffset[t] = _scrollController.offset + top;
       if (top != null && top <= line && top > best) {
         best = top;
         current = t;
@@ -443,8 +475,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       await Future<void>.delayed(const Duration(milliseconds: 700));
       return;
     }
+    ApiService.clearConfigCache(); // pull down = fresh settings from the admin
     _startConfigListeners(refresh: true); // banners, coupons, deals, categories, delivery and the rest
-    ProductManager().init(); // products, prices and stock
+    ShopCatalog.load(force: true).then((_) => ProductManager().init()).catchError((_) {}); // prices from the admin, then products and stock
     HomeCategoriesStore.load(); // category strip
     HomeOffersStore.load(); // offers
     SiteContent().load(force: true); // shop texts
@@ -616,10 +649,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       return const SizedBox.shrink();
     }
 
+    // box follows the video's own shape, so the whole video shows (nothing cut at the sides)
+    final Size vs = _homeVideoController!.value.size;
+    final double ar = (vs.width > 0 && vs.height > 0) ? vs.width / vs.height : 16 / 9;
+    final String vTitle = (homeVideoConfig['title'] ?? '').toString();
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-      child: Container(
-        height: 210,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      AspectRatio(
+        aspectRatio: ar,
+        child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
@@ -636,37 +675,25 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             fit: StackFit.expand,
             children: [
               FittedBox(
-                fit: BoxFit.cover,
+                fit: BoxFit.contain,
                 child: SizedBox(
                   width: _homeVideoController!.value.size.width > 0 ? _homeVideoController!.value.size.width : 1600,
                   height: _homeVideoController!.value.size.height > 0 ? _homeVideoController!.value.size.height : 900,
                   child: VideoPlayer(_homeVideoController!),
                 ),
               ),
-              if (homeVideoConfig['title'] != null && homeVideoConfig['title'].toString().isNotEmpty)
-                Positioned(
-                  left: 16,
-                  bottom: 16,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.6),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      homeVideoConfig['title'].toString(),
-                      style: GoogleFonts.poppins(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
       ),
+      ),
+      // title under the video (it used to sit on top and hide part of it)
+      if (vTitle.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8, left: 4),
+          child: Text(vTitle, style: GoogleFonts.poppins(color: const Color(0xFF5A4636), fontWeight: FontWeight.w600, fontSize: 12.5)),
+        ),
+      ]),
     );
   }
 
@@ -750,11 +777,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               },
             )),
           ),
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              // each section pauses its animations while off screen (smooth scrolling)
-              children: <Widget>[
+          // sections are built only when they scroll near the screen (fast start, smooth scrolling)
+          SliverList(
+            delegate: SliverChildListDelegate(
+              addAutomaticKeepAlives: false,
+              <Widget>[
                 // Instamart-style deal cards (same as the website): offer poster, 6 animated deal cards, offers card
                 DealCardsRow(
                   onSeeAll: (cat) => AppNavigator.push(context, ProductListingPage(category: cat)),
@@ -860,7 +887,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 _buildTestimonials(),
                 const HomeSignOff(),
                 const SizedBox(height: 40),
-              ].map<Widget>((Widget w) => w is SizedBox ? w : OffscreenPause(child: w)).toList(),
+              ].map<Widget>((Widget w) => Align(alignment: AlignmentDirectional.centerStart, child: w is SizedBox ? w : OffscreenPause(child: w))).toList(),
             ),
           ),
         ],
@@ -1289,7 +1316,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         'title': 'AUTHENTIC ANDHRA',
         'subtitle': 'Handmade\nPickles',
         'desc': 'Traditional Taste Since 1982',
-        'tagline': 'Pure\nTraditional\nHomemade',
+        'tagline': 'Pure\nTraditional\nHome-style',
         'category': 'Pickles',
         'image': 'assets/images/homeFirst.png',
         'colors': [const Color(0xFF0C3D2E), const Color(0xFF135341)],
@@ -1422,7 +1449,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         'themeColor': const Color(0xFF0F4D3C), // Dark green
         'tags': [
           {'text': 'Traditional', 'bg': const Color(0xFFE6F2ED), 'color': const Color(0xFF0F4D3C)},
-          {'text': 'Homemade', 'bg': const Color(0xFFF9F3E5), 'color': const Color(0xFF7A5C1F)},
+          {'text': 'Home-style', 'bg': const Color(0xFFF9F3E5), 'color': const Color(0xFF7A5C1F)},
           {'text': 'Andhra Style', 'bg': const Color(0xFFFDECEB), 'color': const Color(0xFF9E2A2B)},
         ],
         'img': 'assets/images/bellam_avakaya_sweet_jaggery_mango_pickle.jpg'
@@ -1442,7 +1469,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         'tags': [
           {'text': 'Spicy', 'bg': const Color(0xFFFDECEB), 'color': const Color(0xFF9E2A2B)},
           {'text': 'Andhra Special', 'bg': const Color(0xFFF9F3E5), 'color': const Color(0xFF7A5C1F)},
-          {'text': 'Homemade', 'bg': const Color(0xFFE6F2ED), 'color': const Color(0xFF0F4D3C)},
+          {'text': 'Home-style', 'bg': const Color(0xFFE6F2ED), 'color': const Color(0xFF0F4D3C)},
         ],
         'img': 'assets/images/allam_velluli_pickle_ginger_garlic_pickle.jpg'
       },
@@ -2252,7 +2279,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     _buildFeatureCircle(Icons.eco_outlined, '100%\nNatural'),
-                                    _buildFeatureCircle(Icons.soup_kitchen_outlined, 'Homemade\nTaste'),
+                                    _buildFeatureCircle(Icons.soup_kitchen_outlined, 'Home-style\nTaste'),
                                     _buildFeatureCircle(Icons.verified_outlined, 'No\nPreservatives'),
                                   ],
                                 ),
@@ -4433,7 +4460,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Every snack has a tradition, a story and a home-made touch.',
+                        'Every snack has a tradition, a story and a home-style touch.',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           color: const Color(0xFF5E6760),
@@ -5136,7 +5163,7 @@ class _StorySnackProductCardState extends State<_StorySnackProductCard> {
         'imagePath': 'assets/images/chakinalu_story.png',
         'desc': 'Traditional Sankranti spiral snacks.',
         'badge1': 'Rice Flour', 'badge1Icon': Icons.grass,
-        'badge2': 'Homemade', 'badge2Icon': Icons.home,
+        'badge2': 'Home-style', 'badge2Icon': Icons.home,
         'badge3': 'Mild Spicy', 'badge3Icon': Icons.local_fire_department,
       };
     } else if (name.contains('bundhi') || name.contains('boondi')) {
@@ -5152,7 +5179,7 @@ class _StorySnackProductCardState extends State<_StorySnackProductCard> {
         'imagePath': 'assets/images/palli_story.png',
         'desc': 'Spicy & crunchy groundnuts.',
         'badge1': 'Premium Peanuts', 'badge1Icon': Icons.eco,
-        'badge2': 'Homemade', 'badge2Icon': Icons.home,
+        'badge2': 'Home-style', 'badge2Icon': Icons.home,
         'badge3': 'Spicy', 'badge3Icon': Icons.local_fire_department,
       };
     } else if (name.contains('mixture')) {

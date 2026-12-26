@@ -241,15 +241,38 @@ class ApiService {
   }
 
   // 11. Fetch App Configuration / Banners / Settings
-  static Future<Map<String, dynamic>> getAppConfig(String docId) async {
+  // section settings already fetched in the last 10 minutes are reused (no repeat calls to the server)
+  static final Map<String, (DateTime, Map<String, dynamic>)> _cfgCache = <String, (DateTime, Map<String, dynamic>)>{};
+  static final Map<String, Future<Map<String, dynamic>>> _cfgInFlight = <String, Future<Map<String, dynamic>>>{};
+
+  static Future<Map<String, dynamic>> getAppConfig(String docId) {
+    final (DateTime, Map<String, dynamic>)? hit = _cfgCache[docId];
+    if (hit != null && DateTime.now().difference(hit.$1).inMinutes < 10) return Future<Map<String, dynamic>>.value(hit.$2);
+    return _cfgInFlight[docId] ??= _fetchAppConfig(docId).then((Map<String, dynamic> m) {
+      if (m.isNotEmpty) _cfgCache[docId] = (DateTime.now(), m);
+      return m;
+    }).whenComplete(() => _cfgInFlight.remove(docId));
+  }
+
+  /// pull-to-refresh on Home: forget the saved settings so the next read is fresh
+  static void clearConfigCache() => _cfgCache.clear();
+
+  static String _botCookie = 'humans_21909=1';
+
+  static Future<Map<String, dynamic>> _fetchAppConfig(String docId) async {
     try {
-      final response = await http
-          .get(Uri.parse("$baseUrl/app_settings.php?doc_id=$docId"))
-          .timeout(const Duration(seconds: 10));
+      final Uri uri = Uri.parse("$baseUrl/app_settings.php?doc_id=$docId");
+      http.Response response = await http.get(uri, headers: <String, String>{'Cookie': _botCookie}).timeout(const Duration(seconds: 10));
+      // the server's bot check sometimes answers with a small script that sets a cookie: read it and ask again
+      final RegExpMatch? m = RegExp(r'document\.cookie\s*=\s*"([^"]+)"').firstMatch(response.body);
+      if (response.statusCode != 200 && m != null) {
+        _botCookie = m.group(1)!.split(';').first;
+        response = await http.get(uri, headers: <String, String>{'Cookie': _botCookie}).timeout(const Duration(seconds: 10));
+      }
+      if (response.statusCode != 200) debugPrint('ApiService app config ($docId): HTTP ${response.statusCode}');
 
       if (response.statusCode == 200) {
         final body = response.body.trim();
-        debugPrint("API Response for $docId: $body");
         final decoded = jsonDecode(body);
         
         Map<String, dynamic> result = {};
@@ -332,6 +355,7 @@ class ApiService {
 
   // 14. Save App Configuration (Admin Dashboard)
   static Future<bool> saveAppConfig(String docId, Map<String, dynamic> content) async {
+    _cfgCache.remove(docId);
     try {
       final response = await http
           .post(

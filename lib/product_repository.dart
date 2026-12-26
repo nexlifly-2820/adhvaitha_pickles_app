@@ -1,3 +1,4 @@
+import 'shop_catalog.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'api_service.dart';
@@ -157,7 +158,7 @@ class ProductRepository {
     ),
     Product(
       name: 'Bundhi', 
-      description: 'Crispy, spiced gram flour droplets fried golden and seasoned with fresh curry leaves.\nAn irresistible tea-time companion packed with authentic homemade flavors.\nOffers a light, savory crunch that pairs wonderfully with meals and snacks.', 
+      description: 'Crispy, spiced gram flour droplets fried golden and seasoned with fresh curry leaves.\nAn irresistible tea-time companion packed with authentic home-style flavors.\nOffers a light, savory crunch that pairs wonderfully with meals and snacks.', 
       weightPriceMap: {'250g': 45, '500g': 80, '1kg': 150},
       rating: 0.0, image: 'assets/images/bundhi_crispy_spiced_gram_flour_droplets.jpg',
       color: const Color(0xFF18453B), category: 'Snacks', reviews: const <Review>[],
@@ -266,7 +267,7 @@ class ProductRepository {
     ),
     Product(
       name: 'Garam Masala', 
-      description: 'A traditional warm spice blend combining cardamom, cloves, cinnamon, and nutmeg.\nImparts an exquisite aroma and deep flavorful complexity to every dish.\nExpertly proportioned for authentic homemade culinary excellence.', 
+      description: 'A traditional warm spice blend combining cardamom, cloves, cinnamon, and nutmeg.\nImparts an exquisite aroma and deep flavorful complexity to every dish.\nExpertly proportioned for authentic home-style culinary excellence.', 
       weightPriceMap: {'100g': 150, '250g': 360, '500g': 680},
       rating: 0.0, image: 'assets/images/garam_masala_powder_traditional_warm_spice_blend.jpg', 
       color: const Color(0xFF18453B), category: 'Spices', reviews: const <Review>[],
@@ -359,7 +360,7 @@ class ProductRepository {
     ),
     Product(
       name: 'Special Kura Karam Podi', 
-      description: 'Versatile all-purpose curry powder designed to elevate everyday vegetable stir-fries.\nBrings an instant burst of homemade spice, warmth, and rich aroma.\nSimplifies cooking while delivering authentic, traditional flavors.', 
+      description: 'Versatile all-purpose curry powder designed to elevate everyday vegetable stir-fries.\nBrings an instant burst of home-style spice, warmth, and rich aroma.\nSimplifies cooking while delivering authentic, traditional flavors.', 
       weightPriceMap: {'250g': 180, '500g': 340, '1kg': 650},
       rating: 0.0, image: 'assets/images/special_kura_karam_podi_all-purpose_curry_powder.jpg', 
       color: const Color(0xFF18453B), category: 'Spices', reviews: const <Review>[],
@@ -442,34 +443,49 @@ class ProductRepository {
     ),
   ];
 
+  // Prices always come from the shared Shop Catalog (the list the server charges at checkout).
+  // The products list from the server and the list built into the app give the names, pictures and stories.
+  static bool _isTest(Product p) => p.name.trim().toLowerCase() == 'test product';
+  static List<Product> _priced(List<Product> list) => list.where((Product p) => !_isTest(p)).map(ShopCatalog.withPrices).toList();
+
   Stream<List<Product>> getProductsStream() async* {
-    yield allProducts; // Instant render
+    final Future<Map<String, dynamic>> catalog = ShopCatalog.load();
+    yield _priced(allProducts); // Instant render
     try {
       final list = await ApiService.getProducts();
       debugPrint("API fetched products raw list length: ${list.length}");
+      await catalog;
       if (list.isNotEmpty) {
-        final mapped = list.map((item) {
-          debugPrint("Mapping product item: $item");
-          return _mapToProduct(item is Map<String, dynamic> ? item : Map<String, dynamic>.from(item));
-        }).toList();
+        final mapped = list.map((item) => _mapToProduct(item is Map<String, dynamic> ? item : Map<String, dynamic>.from(item))).toList();
         debugPrint("Successfully mapped ${mapped.length} API products.");
-        yield mapped;
+        yield _priced(mapped);
+      } else {
+        yield _priced(allProducts);
       }
     } catch (e) {
       debugPrint('Error loading products stream: $e');
+      try {
+        await catalog;
+        yield _priced(allProducts);
+      } catch (_) {}
     }
   }
 
   Future<List<Product>> getProducts() async {
+    final Future<Map<String, dynamic>> catalog = ShopCatalog.load();
     try {
       final list = await ApiService.getProducts();
+      await catalog;
       if (list.isNotEmpty) {
-        return list.map((item) => _mapToProduct(item is Map<String, dynamic> ? item : Map<String, dynamic>.from(item))).toList();
+        return _priced(list.map((item) => _mapToProduct(item is Map<String, dynamic> ? item : Map<String, dynamic>.from(item))).toList());
       }
     } catch (e) {
       debugPrint('DEBUG: Error fetching products (Future): $e');
     }
-    return allProducts; // Fallback to local data
+    try {
+      await catalog;
+    } catch (_) {}
+    return _priced(allProducts); // Fallback to local data
   }
 
   Product _mapToProduct(Map<String, dynamic> data) {

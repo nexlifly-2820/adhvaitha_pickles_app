@@ -1,6 +1,7 @@
 // sweets_thali_section.dart
 // "Traditional sweets, timeless joy" — Mithai Thali.
 
+import '../shop_catalog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -43,7 +44,19 @@ class SwProduct {
   final String id, name, tagline, image;
   final List<String> tags;
   final bool giftBox;
-  final List<SwVariant> variants;
+  final List<SwVariant> _variantsRaw;
+  static final Expando<List<Object>> _pc = Expando<List<Object>>();
+  /// sizes with prices from the Shop Catalog (Admin); the typed prices are only a fallback
+  List<SwVariant> get variants {
+    final List<Object>? c = _pc[this];
+    if (c != null && identical(c[0], ShopCatalog.data)) return c[1] as List<SwVariant>;
+    final List<SwVariant> l = <SwVariant>[
+      for (final SwVariant v in _variantsRaw)
+        SwVariant(v.id, v.label, ShopCatalog.priceFor(name, size: v.label) ?? v.price, ShopCatalog.mrpFor(name, size: v.label) ?? v.mrp, v.inStock),
+    ];
+    _pc[this] = <Object>[ShopCatalog.data, l];
+    return l;
+  }
 
   const SwProduct({
     required this.id,
@@ -52,8 +65,8 @@ class SwProduct {
     required this.image,
     required this.tags,
     required this.giftBox,
-    required this.variants,
-  });
+    required List<SwVariant> variants,
+  }) : _variantsRaw = variants;
 
   factory SwProduct.fromJson(Map j) => SwProduct(
         id: '${j['id'] ?? ''}',
@@ -66,7 +79,7 @@ class SwProduct {
             .toList(),
         giftBox: j['giftBox'] == true,
         variants: ((j['variants'] ?? []) as List)
-            .map((e) => SwVariant.fromJson(e))
+            .map((e) => SwVariant.fromJson(ShopCatalog.fixVariant('${j['name'] ?? ''}', e)))
             .toList(),
       );
 }
@@ -1073,75 +1086,63 @@ class _SweetsThaliSectionState extends State<SweetsThaliSection>
     giftTag: 'Gift box available',
     products: [
       SwProduct(
-        id: 'p1',
+        id: 'sunnunda_laddu',
         name: 'Sunnunda Laddu',
-        tagline: 'roasted urad dal & organic jaggery',
-        image: 'assets/images/sweet_sunnunda_laddu.png',
+        tagline: 'roasted urad dal & jaggery',
+        image: 'assets/images/thali_sunnunda.webp', // full bowl, not cropped
         tags: ['Pure Desi Ghee', 'No Sugar'],
         giftBox: true,
         variants: [
-          SwVariant('p1_0', '250g', 199, 220, true),
-          SwVariant('p1_1', '500g', 380, 420, true),
+          SwVariant('sunnunda_laddu_250g', '250g', 199, 229, true),
+          SwVariant('sunnunda_laddu_500g', '500g', 378, 435, true),
         ],
       ),
       SwProduct(
-        id: 'p2',
+        id: 'dry_fruits_laddu',
         name: 'Dry Fruits Laddu',
         tagline: 'almonds, cashews, dates & pistachios',
-        image: 'assets/images/sweet_dryfruit_laddu.png',
+        image: 'assets/images/thali_dryfruit.webp', // full bowl, not cropped
         tags: ['Loaded with nuts', 'Energy Rich'],
         giftBox: true,
         variants: [
-          SwVariant('p2_0', '250g', 240, 275, true),
-          SwVariant('p2_1', '500g', 460, 520, true),
+          SwVariant('dry_fruits_laddu_250g', '250g', 299, 344, true),
+          SwVariant('dry_fruits_laddu_500g', '500g', 568, 654, true),
         ],
       ),
       SwProduct(
-        id: 'p3',
+        id: 'gondh_laddu',
         name: 'Gondh Laddu',
         tagline: 'edible gum, ghee & wholesome dry fruits',
-        image: 'assets/images/sweet_gondh_laddu.png',
+        image: 'assets/images/thali_gondh.webp', // full bowl, not cropped
         tags: ['Immunity Boost', 'Winter Special'],
         giftBox: false,
         variants: [
-          SwVariant('p3_0', '250g', 210, 235, true),
-          SwVariant('p3_1', '500g', 410, 450, true),
+          SwVariant('gondh_laddu_250g', '250g', 249, 286, true),
+          SwVariant('gondh_laddu_500g', '500g', 473, 543, true),
         ],
       ),
       SwProduct(
-        id: 'p4',
-        name: 'Gulab Jamun Kova',
+        id: 'kova_gulab_jamun',
+        name: 'Kova Gulab Jamun',
         tagline: 'rich khoya gulab jamun in cardamom syrup',
-        image: 'assets/images/sweet_gulab_jamun.png',
+        image: 'assets/images/thali_gulab_jamun.webp', // full bowl, not cropped
         tags: ['Melt in mouth', 'Khoya Made'],
         giftBox: false,
         variants: [
-          SwVariant('p4_0', '250g', 180, 200, true),
-          SwVariant('p4_1', '500g', 340, 380, true),
+          SwVariant('kova_gulab_jamun_250g', '250g', 229, 263, true),
+          SwVariant('kova_gulab_jamun_500g', '500g', 435, 500, true),
         ],
       ),
       SwProduct(
-        id: 'p5',
-        name: 'Kaju Katli',
-        tagline: 'pure cashew diamonds with silver leaf',
-        image: 'assets/images/sweet_kaju_katli.png',
-        tags: ['Silver Varq', 'Festive Favourite'],
+        id: 'millets_laddu',
+        name: 'Millets Laddu',
+        tagline: 'wholesome multi-millet laddu with jaggery',
+        image: 'assets/images/thali_millets.webp', // full bowl, not cropped
+        tags: ['Multi-millet', 'With jaggery'],
         giftBox: true,
         variants: [
-          SwVariant('p5_0', '250g', 299, 340, true),
-          SwVariant('p5_1', '500g', 580, 660, true),
-        ],
-      ),
-      SwProduct(
-        id: 'p6',
-        name: 'Ariselu',
-        tagline: 'jaggery rice sweets with sesame',
-        image: 'assets/images/sweet_ariselu.png',
-        tags: ['Sankranti Special', 'Pure Jaggery'],
-        giftBox: true,
-        variants: [
-          SwVariant('p6_0', '250g', 229, 260, true),
-          SwVariant('p6_1', '500g', 435, 495, true),
+          SwVariant('millets_laddu_250g', '250g', 219, 252, true),
+          SwVariant('millets_laddu_500g', '500g', 416, 479, true),
         ],
       ),
     ],

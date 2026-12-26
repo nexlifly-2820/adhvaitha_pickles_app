@@ -221,6 +221,8 @@ class CartManager extends ChangeNotifier {
   double get discountAmount => _discountAmount;
   String get appliedPromoCode => _appliedPromoCode;
   double get packingFee => _packingFee;
+  double get baseDeliveryFee => _baseDeliveryFee;
+  double get freeThreshold => _freeThreshold;
   double get gstPercentage => _gstPercentage;
 
   void setDeliveryConfig(double base, double threshold, double packing, double gst) {
@@ -380,7 +382,6 @@ class CartManager extends ChangeNotifier {
     return subtotal >= _freeThreshold ? 0 : _baseDeliveryFee;
   }
 
-  double get freeThreshold => _freeThreshold;
 
   double get gstAmount {
     if (_items.isEmpty) return 0;

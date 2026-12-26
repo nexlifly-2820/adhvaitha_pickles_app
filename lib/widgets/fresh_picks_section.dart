@@ -2,6 +2,7 @@
 // "Fresh picks, just for you" — Amma's kitchen scene. New products rise out of a brass kadai on a real-looking
 // fire, one by one. Everything is managed from the admin dashboard via the backend.
 
+import '../shop_catalog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -41,7 +42,19 @@ class FPVariant {
 
 class FPProduct {
   final String id, name, tagline, image, madeLabel, batch, badge;
-  final List<FPVariant> variants;
+  final List<FPVariant> _variantsRaw;
+  static final Expando<List<Object>> _pc = Expando<List<Object>>();
+  /// sizes with prices from the Shop Catalog (Admin); the typed prices are only a fallback
+  List<FPVariant> get variants {
+    final List<Object>? c = _pc[this];
+    if (c != null && identical(c[0], ShopCatalog.data)) return c[1] as List<FPVariant>;
+    final List<FPVariant> l = <FPVariant>[
+      for (final FPVariant v in _variantsRaw)
+        FPVariant(v.id, v.label, ShopCatalog.priceFor(name, size: v.label) ?? v.price, ShopCatalog.mrpFor(name, size: v.label) ?? v.mrp, v.inStock),
+    ];
+    _pc[this] = <Object>[ShopCatalog.data, l];
+    return l;
+  }
 
   const FPProduct({
     required this.id,
@@ -51,8 +64,8 @@ class FPProduct {
     required this.madeLabel,
     required this.batch,
     required this.badge,
-    required this.variants,
-  });
+    required List<FPVariant> variants,
+  }) : _variantsRaw = variants;
 
   factory FPProduct.fromJson(Map j) => FPProduct(
         id: '${j['id'] ?? ''}',
@@ -63,7 +76,7 @@ class FPProduct {
         batch: j['batch'] ?? '',
         badge: j['badge'] ?? 'NEW',
         variants: ((j['variants'] ?? []) as List)
-            .map((e) => FPVariant.fromJson(e))
+            .map((e) => FPVariant.fromJson(ShopCatalog.fixVariant('${j['name'] ?? ''}', e)))
             .toList(),
       );
 }

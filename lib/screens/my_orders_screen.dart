@@ -37,7 +37,7 @@ class LiveInfo {
         code = j['code'] ?? '',
         category = j['category'] ?? '',
         titleHtml = j['title'] ?? '',
-        seal = j['seal'] ?? 'MADE FRESH · HOMEMADE · ',
+        seal = j['seal'] ?? 'MADE FRESH · HOME-STYLE · ',
         tips = List<String>.from(j['tips'] ?? const []),
         etaAt = j['etaAt'] != null ? DateTime.tryParse(j['etaAt']) : null,
         color = _hex(j['color']);
@@ -243,7 +243,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
         'code': activeOrder.id,
         'category': 'FRESH ORDER',
         'title': 'Amma is preparing your <em>${activeOrder.title}</em>',
-        'seal': 'MADE FRESH · HOMEMADE · ',
+        'seal': 'MADE FRESH · HOME-STYLE · ',
         'tips': [
           'Slow roasting spices on low flame preserves natural essential oils.',
           'Sun-drying raw mangoes enhances traditional South Indian crunch.',
@@ -313,7 +313,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       return (note: 'Your jars are on the way, packed safe', message: via.isEmpty ? 'On the way$eta' : 'On the way · $via');
     }
     return (
-      note: 'Amma is packing your homemade delicacies with extra love',
+      note: 'Amma is packing your home-style delicacies with extra love',
       message: 'Estimated delivery: ${o.estimatedDelivery != null ? _day(o.estimatedDelivery!) : "in 3-5 days"}',
     );
   }

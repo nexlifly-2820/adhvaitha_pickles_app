@@ -21,6 +21,8 @@ import 'cart_manager.dart';
 import 'cart_page.dart';
 import 'navigation_util.dart';
 import 'product_manager.dart';
+import 'shop_catalog.dart';
+import 'home_refresh.dart';
 import 'notification_manager.dart';
 import 'user_manager.dart';
 import 'widgets/tab_transition_video_overlay.dart';
@@ -42,6 +44,8 @@ void main() async {
   // Initialize Managers
   await UserManager().init(); // who is signed in (saved on the phone)
   NotificationManager().init(); // not awaited: the permission prompt must not hold up the splash screen
+  // one price list for every section: load the Shop Catalog during the splash (at most 3 s)
+  ShopCatalog.load(); // in the background: the app already has today's prices built in
   ProductManager().init();
   
   // Background message handler
@@ -138,7 +142,7 @@ const List<NavTab> _kDefaultTabs = <NavTab>[
   NavTab('profile', 'Profile'),
 ];
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   String _selected = 'home';
   int _pulse = 0; // bubble pop on every tap
   List<NavTab> _tabs = _kDefaultTabs;
@@ -153,10 +157,34 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadTabs();
     SharedPreferences.getInstance().then((SharedPreferences p) {
       if (mounted) setState(() => _ordersSeen = p.getString('aj_orders_seen') ?? '');
     }).catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // ───── fresh admin data without a pull-down: on a tab change and when the app comes back ─────
+  // At most once a minute. Every screen keeps what it shows until the new data arrives.
+  DateTime _lastSync = DateTime.now();
+  void _syncFromAdmin({bool force = false}) {
+    if (!OfflineBanner.online.value) return;
+    if (!force && DateTime.now().difference(_lastSync).inSeconds < 60) return;
+    _lastSync = DateTime.now();
+    ApiService.clearConfigCache();
+    ShopCatalog.load(force: true).then((_) => ProductManager().init()).catchError((_) {});
+    HomeRefresh.bump();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _syncFromAdmin();
   }
 
   Future<void> _loadTabs() async {
@@ -214,6 +242,7 @@ class _MainScreenState extends State<MainScreen> {
       _selected = id;
       _isTransitioning = true;
     });
+    _syncFromAdmin(); // admin changes show on the next tab change (at most once a minute)
     if (id == 'orders') _markOrdersSeen();
   }
 

@@ -37,7 +37,7 @@ class OrderItem {
 
     return OrderItem(
       productId: json['product_id'] ?? json['productId'] ?? json['id'] ?? '',
-      name: json['name']?.toString() ?? 'Homemade Product',
+      name: json['name']?.toString() ?? 'Home-style Product',
       category: json['category']?.toString() ?? 'Pickles',
       weight: json['weight']?.toString() ?? '500g',
       qty: parseQty(json['qty'] ?? json['quantity']),

@@ -33,7 +33,7 @@ class _AdminFestivalDashboardPageState extends State<AdminFestivalDashboardPage>
   String _accentHex = '#E9952C';
 
   // Strip Slogans
-  List<String> _stripSlogans = ['HOMEMADE', 'STONE-GROUND', 'FRESH BATCHES', 'PAN-INDIA'];
+  List<String> _stripSlogans = ['HOME-STYLE', 'STONE-GROUND', 'FRESH BATCHES', 'PAN-INDIA'];
 
   // Tiles (4 Cards)
   List<Map<String, dynamic>> _tiles = [

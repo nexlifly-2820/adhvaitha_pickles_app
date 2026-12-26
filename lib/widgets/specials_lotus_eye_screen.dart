@@ -27,6 +27,7 @@
 //     transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
 //   ));
 
+import '../shop_catalog.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -458,7 +459,12 @@ class _SpecialsLotusEyeScreenState extends State<SpecialsLotusEyeScreen> with Ti
         final List<SpecialVariant> vs = <SpecialVariant>[];
         for (final dynamic v in (m['variants'] as List?) ?? <dynamic>[]) {
           final Map<String, dynamic> x = v as Map<String, dynamic>;
-          vs.add(SpecialVariant('${x['id'] ?? ''}', '${x['label'] ?? ''}', _n(x['price']), _n(x['mrp'])));
+          // same price as the shop everywhere else (admin product prices); this screen's own number only if the product isn't in the shop
+          final String key = '${m['productId'] ?? ''}'.isNotEmpty ? '${m['productId']}' : '${m['name'] ?? ''}';
+          final String label = '${x['label'] ?? ''}';
+          final double? shopPrice = ShopCatalog.priceFor(key, size: label) ?? ShopCatalog.priceFor('${m['name'] ?? ''}', size: label);
+          final double? shopMrp = shopPrice == null ? null : (ShopCatalog.mrpFor(key, size: label) ?? ShopCatalog.mrpFor('${m['name'] ?? ''}', size: label));
+          vs.add(SpecialVariant('${x['id'] ?? ''}', label, shopPrice ?? _n(x['price']), shopMrp ?? _n(x['mrp'])));
         }
         if (vs.isEmpty) continue;
         items.add(SpecialItem('${m['id']}', '${m['productId'] ?? ''}', '${m['name'] ?? ''}', '${m['story'] ?? ''}', _abs('${m['image'] ?? ''}'), fs, vs,

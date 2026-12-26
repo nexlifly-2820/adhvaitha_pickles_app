@@ -410,12 +410,12 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
             return Opacity(opacity: inV.clamp(0.0, 1.0), child: Transform.scale(scale: .6 + .4 * inV, child: Stack(alignment: Alignment.center, children: [
               Container(
                 decoration: BoxDecoration(shape: BoxShape.circle,
-                    gradient: RadialGradient(colors: [const Color(0xFF3A1408).withOpacity(.55), const Color(0xFF1A0805).withOpacity(.35)]),
+                    gradient: RadialGradient(colors: [const Color(0xFF64101E).withOpacity(.94), const Color(0xFF34080F).withOpacity(.9)]),
                     border: Border.all(color: const Color(0xFFFFE6AA).withOpacity(.5), width: 1.5))),
               Transform.scale(scale: pulse, child: Container(width: 170 * s, height: 170 * s, decoration: BoxDecoration(shape: BoxShape.circle,
                   gradient: RadialGradient(colors: [_gold.withOpacity(.5), _gold.withOpacity(0)])))),
               Transform.rotate(angle: _spin.value * 2 * math.pi, child: CustomPaint(size: Size.square(196 * s), painter: _MandalaPainter(12))),
-              Transform.rotate(angle: (1 - inV) * -.35, child: Image.asset(widget.logoAsset, width: 156 * s, height: 156 * s, errorBuilder: (_, __, ___) => const SizedBox())),
+              Transform.rotate(angle: (1 - inV) * -.35, child: Image.asset('assets/images/logo_badge_light.png', width: 150 * s, height: 150 * s, errorBuilder: (_, __, ___) => Image.asset(widget.logoAsset, width: 156 * s, height: 156 * s))),
             ])));
           },
         ),
@@ -760,7 +760,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                   Column(mainAxisSize: MainAxisSize.min, children: [
                     SizedBox(width: 250, height: 250, child: Stack(alignment: Alignment.center, children: [
                       AnimatedBuilder(animation: _spin, builder: (_, __) => Transform.rotate(angle: _spin.value * 2 * math.pi * 1.6, child: CustomPaint(size: const Size.square(250), painter: _MandalaPainter(8)))),
-                      Opacity(opacity: logo.clamp(0.0, 1.0), child: Transform.scale(scale: 2.4 - 1.4 * logo, child: Image.asset(widget.logoAsset, width: 150, height: 150, errorBuilder: (_, __, ___) => const SizedBox()))),
+                      Opacity(opacity: logo.clamp(0.0, 1.0), child: Transform.scale(scale: 2.4 - 1.4 * logo, child: Image.asset('assets/images/logo_badge_light.png', width: 190, height: 190, errorBuilder: (_, __, ___) => Image.asset(widget.logoAsset, width: 150, height: 150)))),
                     ])),
                     Text('${_t['welcomeTitle']}', style: GoogleFonts.rozhaOne(fontSize: 28, color: Colors.white)),
                     ClipRect(child: Align(alignment: Alignment.centerLeft, widthFactor: write,

@@ -198,7 +198,7 @@ class _OrderPlacedViewState extends State<OrderPlacedView>
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Your homemade goodies are being packed with love.',
+                        'Your home-style goodies are being packed with love.',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.dmSans(
                           fontSize: 15,

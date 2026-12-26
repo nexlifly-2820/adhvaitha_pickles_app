@@ -114,21 +114,22 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
     }).toList();
 
     final sub = CartManager().subtotal;
-    final freeAt = 500.0;
+    final freeAt = CartManager().freeThreshold; // same numbers as checkout (admin delivery settings)
+    final baseFee = CartManager().baseDeliveryFee;
     final free = sub >= freeAt;
 
     if (mounted) {
       setState(() {
         _p = {
-          "settings": { "dispatchCutoff": "14:00" },
+          "settings": { "dispatchCutoff": "14:00", "freeDeliveryAt": freeAt },
           "bill": {
             "subtotal": sub,
             "freeDeliveryAt": freeAt,
             "freeDelivery": free,
-            "deliveryFee": free ? 0 : 40,
-            "baseDeliveryFee": 40,
+            "deliveryFee": CartManager().deliveryFee,
+            "baseDeliveryFee": baseFee,
             "discount": CartManager().discountAmount,
-            "totalSaving": CartManager().discountAmount + (free ? 40 : 0),
+            "totalSaving": CartManager().discountAmount + (free ? baseFee : 0),
             "total": CartManager().total,
             if (CartManager().appliedPromoCode.isNotEmpty)
               "promo": {
@@ -196,6 +197,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
+          persist: false,
           behavior: SnackBarBehavior.floating,
           backgroundColor: _ink,
           duration: const Duration(seconds: 4),
@@ -503,7 +505,7 @@ class _RoyalCartScreenState extends State<RoyalCartScreen> with TickerProviderSt
   static const _slots = [Offset(150, 58), Offset(230, 108), Offset(230, 192), Offset(150, 242), Offset(70, 192), Offset(70, 108)];
 
   Widget _thali(List items, Map bill, Map s) {
-    final sub = _d(bill['subtotal']), freeAt = _d(s['freeDeliveryAt']);
+    final sub = _d(bill['subtotal']), freeAt = _d(s['freeDeliveryAt'] ?? bill['freeDeliveryAt']);
     final progress = freeAt <= 0 ? 1.0 : (sub / freeAt).clamp(0.0, 1.0);
     final free = bill['freeDelivery'] == true;
     return Column(children: [

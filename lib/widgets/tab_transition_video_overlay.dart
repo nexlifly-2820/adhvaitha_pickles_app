@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../app_config_repository.dart';
 
 class TabTransitionVideoOverlay extends StatefulWidget {
@@ -83,6 +84,20 @@ class _TabTransitionVideoOverlayState extends State<TabTransitionVideoOverlay> w
     _controller = null;
 
     if (url.toLowerCase().contains('.gif')) {
+      // load the GIF once at app start (kept on the phone), so it shows instantly on every tab switch
+      const String fallback = 'assets/images/ambhujakshi_loading_fullscreen.gif';
+      if (url.startsWith('http') && mounted) {
+        bool ok = true;
+        await precacheImage(CachedNetworkImageProvider(url), context, onError: (_, __) => ok = false);
+        if (!ok) {
+          // the admin GIF link is broken (e.g. the old Cloudinary account is disabled): use the GIF inside the app
+          debugPrint('Tab transition GIF not reachable, using the built-in one: $url');
+          _currentUrl = fallback;
+        }
+      }
+      if (mounted) {
+        try { await precacheImage(const AssetImage(fallback), context); } catch (_) {}
+      }
       if (mounted) setState(() => _isInitialized = true);
       return;
     }
@@ -151,8 +166,9 @@ class _TabTransitionVideoOverlayState extends State<TabTransitionVideoOverlay> w
               // 1. Full-screen GIF Support (Network or Asset)
               if (_currentUrl.toLowerCase().contains('.gif'))
                 _currentUrl.startsWith('http')
-                  ? Image.network(
-                      _currentUrl,
+                  ? Image(
+                      image: CachedNetworkImageProvider(_currentUrl),
+                      gaplessPlayback: true,
                       fit: BoxFit.cover,
                       width: double.infinity,
                       height: double.infinity,

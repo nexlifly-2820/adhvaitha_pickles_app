@@ -244,6 +244,7 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
+          persist: false,
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF123B2E),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -260,7 +261,7 @@ class _WishlistPageState extends State<WishlistPage> with TickerProviderStateMix
     HapticFeedback.selectionClick();
     final StringBuffer b = StringBuffer('My Ambhujakshi favourites \n\n');
     if (_items.isEmpty) {
-      b.writeln('Homemade pickles, podis & sweets made the traditional way.');
+      b.writeln('Home-style pickles, podis & sweets made the traditional way.');
     } else {
       for (final WishItem i in _items) {
         b.writeln('• ${i.name} — ${_rs(i.price)}');

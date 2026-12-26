@@ -21,6 +21,7 @@
 //     onSeeAll: (cat) => Navigator.pushNamed(context, '/bestsellers', arguments: cat.id),
 //   )
 
+import '../shop_catalog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -44,7 +45,10 @@ class BSItem {
   factory BSItem.fromJson(Map j) => BSItem(
       id: '${j['id']}', variantId: '${j['variantId'] ?? ''}', name: j['name'] ?? '', image: j['image'] ?? '',
       // "sold" numbers were typed in, not counted, so they are not shown; the rating comes from real reviews
-      sold: '', move: j['move'] ?? '', price: _num(j['price']), mrp: _num(j['mrp']),
+      sold: '', move: j['move'] ?? '',
+      // price and MRP from the shared Shop Catalog (what checkout charges); the typed ones are only a fallback
+      price: ShopCatalog.priceFor('${j['name'] ?? ''}', variantId: '${j['variantId'] ?? ''}') ?? _num(j['price']),
+      mrp: ShopCatalog.mrpFor('${j['name'] ?? ''}', variantId: '${j['variantId'] ?? ''}') ?? _num(j['mrp']),
       rating: 0, moveBy: ((j['moveBy'] ?? 0) as num).toInt());
 }
 

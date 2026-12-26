@@ -1,6 +1,7 @@
 // spice_grinder_section.dart
 // "Fresh ground spices" — from whole spice to podi.
 
+import '../shop_catalog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -62,7 +63,19 @@ class SpProduct {
   final int heat;
   final List<SpThrow> throwIn;
   final List<MapEntry<String, String>> chips;
-  final List<SpVariant> variants;
+  final List<SpVariant> _variantsRaw;
+  static final Expando<List<Object>> _pc = Expando<List<Object>>();
+  /// sizes with prices from the Shop Catalog (Admin); the typed prices are only a fallback
+  List<SpVariant> get variants {
+    final List<Object>? c = _pc[this];
+    if (c != null && identical(c[0], ShopCatalog.data)) return c[1] as List<SpVariant>;
+    final List<SpVariant> l = <SpVariant>[
+      for (final SpVariant v in _variantsRaw)
+        SpVariant(v.id, v.label, ShopCatalog.priceFor(name, size: v.label) ?? v.price, ShopCatalog.mrpFor(name, size: v.label) ?? v.mrp, v.inStock),
+    ];
+    _pc[this] = <Object>[ShopCatalog.data, l];
+    return l;
+  }
 
   const SpProduct({
     required this.id,
@@ -75,8 +88,8 @@ class SpProduct {
     required this.heat,
     required this.throwIn,
     required this.chips,
-    required this.variants,
-  });
+    required List<SpVariant> variants,
+  }) : _variantsRaw = variants;
 
   factory SpProduct.fromJson(Map j) => SpProduct(
         id: '${j['id'] ?? ''}',
@@ -96,7 +109,7 @@ class SpProduct {
             .map((e) => MapEntry('${e['name'] ?? ''}', '${e['icon'] ?? ''}'))
             .toList(),
         variants: ((j['variants'] ?? []) as List)
-            .map((e) => SpVariant.fromJson(e))
+            .map((e) => SpVariant.fromJson(ShopCatalog.fixVariant('${j['name'] ?? ''}', e)))
             .toList(),
       );
 }
@@ -285,7 +298,7 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
         final side = (big ? bigIndex : smallIndex).isEven ? -1.0 : 1.0;
         list.add(_Piece(
           url,
-          big ? 40 + r.nextDouble() * 12 : 15 + r.nextDouble() * 6,
+          big ? 40 + r.nextDouble() * 12 : 22 + r.nextDouble() * 6,
           big ? side * (90 + r.nextDouble() * 60) : (r.nextDouble() - .5) * 60,
           (r.nextDouble() - .5) * (big ? 90 : 110),
           (r.nextDouble() - .5) * 9,
@@ -1373,23 +1386,23 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
         id: 'p1',
         name: 'Moringa Karam Podi',
         tagline: 'Drumstick-leaf spice powder',
-        image: 'assets/images/munagaku_karam_podi_moringa_leaves_spice_powder.jpg',
+        image: 'assets/images/sp_munagaku_podi.png',
         powder: Color(0xFF6B7A2A),
         accent: Color(0xFFA8D86A),
         glow: Color(0xFF3A4A14),
         heat: 2,
         throwIn: [
           SpThrow('Moringa leaves',
-              ['assets/images/moringa_0.png', 'assets/images/moringa_1.png'], 3, 'big'),
+              ['assets/images/ing_moringa.png', 'assets/images/ing_moringa.png'], 3, 'big'),
           SpThrow('Dry red chilli',
-              ['assets/images/redchilli_0.png', 'assets/images/chillies_0.png'], 2, 'big'),
+              ['assets/images/ing_redchilli.png', 'assets/images/ing_redchilli.png'], 2, 'big'),
           SpThrow('Cumin',
-              ['assets/images/cumin_0.png', 'assets/images/cumin_1.png'], 8, 'small'),
+              ['assets/images/ing_cumin.png', 'assets/images/ing_cumin.png'], 8, 'small'),
         ],
         chips: [
-          MapEntry('Moringa leaves', 'assets/images/moringa_0.png'),
-          MapEntry('Red chilli', 'assets/images/redchilli_0.png'),
-          MapEntry('Cumin', 'assets/images/cumin_0.png'),
+          MapEntry('Moringa leaves', 'assets/images/ing_moringa.png'),
+          MapEntry('Red chilli', 'assets/images/ing_redchilli.png'),
+          MapEntry('Cumin', 'assets/images/ing_cumin.png'),
         ],
         variants: [
           SpVariant('v1', '100g', 129, 149, true),
@@ -1400,23 +1413,23 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
         id: 'p2',
         name: 'Idli Karam Podi',
         tagline: 'authentic gun powder spice blend',
-        image: 'assets/images/special_idli_karam_podi_gun_powder_spice_for_idlis.jpg',
+        image: 'assets/images/sp_idli_karam_podi.png',
         powder: Color(0xFFB8321E),
         accent: Color(0xFFFF7A45),
         glow: Color(0xFF7A2A14),
         heat: 3,
         throwIn: [
           SpThrow('Red chilli',
-              ['assets/images/redchilli_0.png', 'assets/images/chillies_1.png'], 4, 'big'),
+              ['assets/images/ing_redchilli.png', 'assets/images/ing_redchilli.png'], 4, 'big'),
           SpThrow('Urad dal',
-              ['assets/images/urad_0.png', 'assets/images/urad_1.png'], 6, 'small'),
+              ['assets/images/ing_urad.png', 'assets/images/ing_urad.png'], 6, 'small'),
           SpThrow('Chana dal',
-              ['assets/images/chanadal_0.png', 'assets/images/chanadal_1.png'], 6, 'small'),
+              ['assets/images/ing_chanadal.png', 'assets/images/ing_chanadal.png'], 6, 'small'),
         ],
         chips: [
-          MapEntry('Red chilli', 'assets/images/redchilli_0.png'),
-          MapEntry('Urad dal', 'assets/images/urad_0.png'),
-          MapEntry('Chana dal', 'assets/images/chanadal_0.png'),
+          MapEntry('Red chilli', 'assets/images/ing_redchilli.png'),
+          MapEntry('Urad dal', 'assets/images/ing_urad.png'),
+          MapEntry('Chana dal', 'assets/images/ing_chanadal.png'),
         ],
         variants: [
           SpVariant('v3', '200g', 139, 150, true),
@@ -1427,23 +1440,23 @@ class _SpiceGrinderSectionState extends State<SpiceGrinderSection>
         id: 'p3',
         name: 'Karvepaku Podi',
         tagline: 'aromatic curry leaves spice powder',
-        image: 'assets/images/karvepaku_karam_podi_curry_leaves_powder.jpg',
+        image: 'assets/images/sp_karvepaku_podi.png',
         powder: Color(0xFF386B32),
         accent: Color(0xFF7AC96B),
         glow: Color(0xFF1E4218),
         heat: 2,
         throwIn: [
           SpThrow('Curry leaves',
-              ['assets/images/curryleaf_0.png', 'assets/images/curryleaf_1.png'], 5, 'big'),
+              ['assets/images/ing_curryleaf.png', 'assets/images/ing_curryleaf.png'], 5, 'big'),
           SpThrow('Garlic & chilli',
-              ['assets/images/ginger_0.png', 'assets/images/redchilli_0.png'], 3, 'big'),
+              ['assets/images/ing_garlic_clove.png', 'assets/images/ing_redchilli.png'], 3, 'big'),
           SpThrow('Sesame & cumin',
-              ['assets/images/sesame_0.png', 'assets/images/cumin_0.png'], 8, 'small'),
+              ['assets/images/ing_sesame.png', 'assets/images/ing_cumin.png'], 8, 'small'),
         ],
         chips: [
-          MapEntry('Curry leaves', 'assets/images/curryleaf_0.png'),
-          MapEntry('Garlic', 'assets/images/ginger_0.png'),
-          MapEntry('Sesame', 'assets/images/sesame_0.png'),
+          MapEntry('Curry leaves', 'assets/images/ing_curryleaf.png'),
+          MapEntry('Garlic', 'assets/images/ing_garlic_clove.png'),
+          MapEntry('Sesame', 'assets/images/ing_sesame.png'),
         ],
         variants: [
           SpVariant('v5', '100g', 119, 135, true),

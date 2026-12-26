@@ -2,6 +2,7 @@
 // Backend-driven festival / occasion section (Blinkit "Celebrate Karwa Chauth" style).
 // Same design for every occasion - only the JSON from your backend changes.
 
+import '../shop_catalog.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -78,7 +79,7 @@ class Product {
         name = '${j['name'] ?? ''}',
         image = '${j['image'] ?? ''}',
         unit = '${j['unit'] ?? ''}',
-        price = (j['price'] is num ? (j['price'] as num) : (num.tryParse('${j['price']}') ?? 0)).round(),
+        price = (ShopCatalog.priceFor('${j['name'] ?? ''}', size: '${j['unit'] ?? ''}') ?? (j['price'] is num ? (j['price'] as num) : (num.tryParse('${j['price']}') ?? 0))).round(),
         badge = (j['badge'] == null || '${j['badge']}'.trim().isEmpty) ? null : '${j['badge']}';
 }
 
@@ -171,7 +172,7 @@ class _FestivalSectionState extends State<FestivalSection> {
         "id": "sankranti",
         "kicker": "FESTIVAL OF HARVEST",
         "title": "Sankranti Feast & Delicacies",
-        "subtitle": "Celebrate the harvest with authentic home-made festival sweets & pickles.",
+        "subtitle": "Celebrate the harvest with authentic home-style festival sweets & pickles.",
         "art": "assets/images/fest_art.png",
         "chipsTitle": "FESTIVE SPECIALS",
         "theme": {

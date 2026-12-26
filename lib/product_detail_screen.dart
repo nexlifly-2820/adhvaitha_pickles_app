@@ -161,7 +161,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           image: img,
           color: const Color(0xFFB8321E),
           category: '${j['category'] ?? 'Specials'}',
-          secretIngredient: IngredientDetail(name: 'Made by Amma', description: 'Small-batch, homemade.', image: img),
+          secretIngredient: IngredientDetail(name: 'Made by Amma', description: 'Small-batch, home-style.', image: img),
         ));
     _recorded = true;
   }
@@ -384,6 +384,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ScaffoldMessenger.maybeOf(context)
           ?..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(
+          persist: false,
             behavior: SnackBarBehavior.floating,
             duration: const Duration(seconds: 2),
             content: Text('$name (${v.label}) × $_qty added to cart'),
@@ -467,6 +468,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     m
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
+          persist: false,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
         backgroundColor: const Color(0xFF2A1410),

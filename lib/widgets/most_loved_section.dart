@@ -1,6 +1,7 @@
 // most_loved_section.dart
 // "Most loved products" spotlight. Auto-changes every N seconds with a fly-out / drop-in animation.
 
+import '../shop_catalog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -54,7 +55,19 @@ class MLProduct {
   final List<Color> colors;
   final num rating;
   final int soldToday, spice;
-  final List<MLVariant> variants;
+  final List<MLVariant> _variantsRaw;
+  static final Expando<List<Object>> _pc = Expando<List<Object>>();
+  /// sizes with prices from the Shop Catalog (Admin); the typed prices are only a fallback
+  List<MLVariant> get variants {
+    final List<Object>? c = _pc[this];
+    if (c != null && identical(c[0], ShopCatalog.data)) return c[1] as List<MLVariant>;
+    final List<MLVariant> l = <MLVariant>[
+      for (final MLVariant v in _variantsRaw)
+        MLVariant(v.id, v.label, ShopCatalog.priceFor(name, size: v.label) ?? v.price, ShopCatalog.mrpFor(name, size: v.label) ?? v.mrp, v.inStock),
+    ];
+    _pc[this] = <Object>[ShopCatalog.data, l];
+    return l;
+  }
 
   const MLProduct({
     required this.id,
@@ -68,8 +81,8 @@ class MLProduct {
     required this.rating,
     required this.soldToday,
     required this.spice,
-    required this.variants,
-  });
+    required List<MLVariant> variants,
+  }) : _variantsRaw = variants;
 
   factory MLProduct.fromJson(Map j) => MLProduct(
         id: '${j['id'] ?? ''}',
@@ -87,7 +100,7 @@ class MLProduct {
         soldToday: 0,
         spice: ((j['spice'] as num?)?.toInt() ?? 0).clamp(0, 3),
         variants: ((j['variants'] ?? []) as List)
-            .map((e) => MLVariant.fromJson(e))
+            .map((e) => MLVariant.fromJson(ShopCatalog.fixVariant('${j['name'] ?? ''}', e)))
             .toList(),
       );
 }

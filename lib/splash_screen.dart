@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -27,11 +31,96 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    _start();
+    // safety: if the video still has not started after 8 s (slow or no internet), go on
+    Timer(const Duration(seconds: 8), () {
+      if (mounted && !_isVideoInitialized) _navigateToNext();
+    });
+  }
+
+  // ── the admin splash video is kept on the phone, so it plays instantly from the 2nd open ──
+  static Future<File> _splashFile(String url) async {
+    final Directory d = Directory('${(await getApplicationSupportDirectory()).path}/splash_video');
+    if (!await d.exists()) await d.create(recursive: true);
+    final String name = '${url.hashCode.toUnsigned(32).toRadixString(16)}.mp4';
+    return File('${d.path}/$name');
+  }
+
+  static Future<void> _saveSplash(String url) async {
+    try {
+      final File out = await _splashFile(url);
+      if (await out.exists() && await out.length() > 10 * 1024) return;
+      final http.Response r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 120));
+      if (r.statusCode != 200 || r.bodyBytes.length < 10 * 1024) return;
+      final File tmp = File('${out.path}.part');
+      await tmp.writeAsBytes(r.bodyBytes, flush: true);
+      await tmp.rename(out.path);
+      await for (final FileSystemEntity e in out.parent.list()) {
+        if (e is File && e.path != out.path) { try { await e.delete(); } catch (_) {} }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _start() async {
+    // 1. saved copy from an earlier open: play it straight away
+    try {
+      final SharedPreferences p = await SharedPreferences.getInstance();
+      final String? last = p.getString('aj_splash_url');
+      if (last != null && last.startsWith('http')) {
+        final File f = await _splashFile(last);
+        if (await f.exists() && await f.length() > 10 * 1024) {
+          _initVideo(last, file: f);
+          _refreshSplashUrl(); // a new video in admin is saved for the next open
+          return;
+        }
+      }
+    } catch (_) {}
+    // 2. first open: stream it from the internet (and save it for next time)
     _loadAdminSplashVideo();
+  }
+
+  Future<void> _refreshSplashUrl() async {
+    final String? url = await _adminSplashUrl();
+    if (url == null || !url.startsWith('http')) return;
+    try { (await SharedPreferences.getInstance()).setString('aj_splash_url', url); } catch (_) {}
+    _saveSplash(url);
+  }
+
+  Future<String?> _adminSplashUrl() async {
+    try {
+      for (var id in ['splash_video', 'splash', 'splash_screen', 'splashscreen', 'home_video', 'config', 'settings']) {
+        final config = await ApiService.getAppConfig(id);
+        if (config.isNotEmpty) {
+          final foundUrl = config['video_url']?.toString() ?? config['url']?.toString() ?? config['video']?.toString() ??
+              config['link']?.toString() ?? config['media_url']?.toString() ?? config['videoUrl']?.toString() ??
+              config['path']?.toString() ?? config['splash_url']?.toString() ?? config['splashVideo']?.toString();
+          if (foundUrl != null && foundUrl.isNotEmpty) {
+            return foundUrl.startsWith('http') || foundUrl.startsWith('assets/')
+                ? foundUrl
+                : (foundUrl.startsWith('/') ? 'https://admin.adhvaithafoods.in$foundUrl' : 'https://admin.adhvaithafoods.in/$foundUrl');
+          }
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   Future<void> _loadAdminSplashVideo() async {
     String videoUrl = 'assets/images/ambhujakshi-all.mp4';
+    try {
+      final SharedPreferences p = await SharedPreferences.getInstance();
+      final String? last = p.getString('aj_splash_url');
+      final String? fresh = await _adminSplashUrl().timeout(const Duration(seconds: 4), onTimeout: () => null);
+      final String? use = fresh ?? last;
+      if (use != null && use.isNotEmpty) {
+        if (use.startsWith('http')) {
+          try { await p.setString('aj_splash_url', use); } catch (_) {}
+          _saveSplash(use);
+        }
+        _initVideo(use);
+        return;
+      }
+    } catch (_) {}
     try {
       for (var id in ['splash_video', 'splash', 'splash_screen', 'splashscreen', 'home_video', 'config', 'settings']) {
         final config = await ApiService.getAppConfig(id);
@@ -57,14 +146,21 @@ class _SplashScreenState extends State<SplashScreen> {
       debugPrint("Error loading splash video config: $e");
     }
 
+    if (videoUrl.startsWith('http')) {
+      try { (await SharedPreferences.getInstance()).setString('aj_splash_url', videoUrl); } catch (_) {}
+      _saveSplash(videoUrl); // kept on the phone for the next open
+    }
     _initVideo(videoUrl);
   }
 
-  void _initVideo(String url) {
+
+  void _initVideo(String url, {File? file}) {
     final assetPath = url.startsWith('http') || url.startsWith('assets/') ? url : 'assets/images/$url';
-    _videoController = url.startsWith('http')
-        ? VideoPlayerController.networkUrl(Uri.parse(url))
-        : VideoPlayerController.asset(assetPath);
+    _videoController = file != null
+        ? VideoPlayerController.file(file)
+        : url.startsWith('http')
+            ? VideoPlayerController.networkUrl(Uri.parse(url))
+            : VideoPlayerController.asset(assetPath);
 
     _videoController?.initialize().then((_) {
       if (!mounted) return;
@@ -75,7 +171,6 @@ class _SplashScreenState extends State<SplashScreen> {
       _videoController?.play();
       _videoController?.addListener(_videoListener);
     }).catchError((e) {
-      debugPrint("Splash video init error: $e");
       if (assetPath != 'assets/images/ambhujakshi-all.mp4') {
         _initVideo('assets/images/ambhujakshi-all.mp4');
       } else {
@@ -83,7 +178,7 @@ class _SplashScreenState extends State<SplashScreen> {
       }
     });
 
-    Timer(const Duration(seconds: 4), () {
+    Timer(Duration(seconds: file != null ? 4 : 7), () {
       if (!_isVideoInitialized && mounted) {
         _navigateToNext();
       }

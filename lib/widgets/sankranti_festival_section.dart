@@ -312,7 +312,7 @@ class _SankrantiFestivalSectionState extends State<SankrantiFestivalSection> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: const [
             Text(
-              'HOMEMADE  ◆  STONE-GROUND  ◆  FRESH BATCHES  ◆  PAN-INDIA',
+              'HOME-STYLE  ◆  STONE-GROUND  ◆  FRESH BATCHES  ◆  PAN-INDIA',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 10.5,

@@ -1,3 +1,4 @@
+import '../shop_catalog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -52,7 +53,7 @@ class StorySnack {
     double n(dynamic v) => v is num ? v.toDouble() : (double.tryParse('$v') ?? 0);
     final List<StoryWeight> ws = <StoryWeight>[
       for (final dynamic w in (j['weights'] as List?) ?? <dynamic>[])
-        if (w is Map && '${w['label'] ?? ''}'.trim().isNotEmpty && n(w['price']) > 0) StoryWeight('${w['label']}'.trim(), n(w['price'])),
+        if (w is Map && '${w['label'] ?? ''}'.trim().isNotEmpty && n(w['price']) > 0) StoryWeight('${w['label']}'.trim(), ShopCatalog.priceFor('${j['name'] ?? ''}', size: '${w['label']}') ?? n(w['price'])),
     ];
     final String since = '${j['since'] ?? ''}'.trim();
     return StorySnack(
@@ -60,7 +61,7 @@ class StorySnack {
       name: '${j['name'] ?? ''}',
       image: '${j['image'] ?? ''}',
       story: '${j['story'] ?? ''}',
-      price: n(j['price']).round(),
+      price: (ShopCatalog.priceFor('${j['name'] ?? ''}') ?? n(j['price'])).round(),
       since: since.isEmpty ? null : since,
       backArt: j['backArt'] == null ? null : '${j['backArt']}',
       wished: j['wished'] == true,
